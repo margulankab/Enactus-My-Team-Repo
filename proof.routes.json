@@ -1,0 +1,81 @@
+{
+  "routes": [
+    {
+      "name": "Overview",
+      "path": "/",
+      "applies": [
+        "normal",
+        "stress",
+        "empty",
+        "loading",
+        "unauthorised",
+        "rejected"
+      ]
+    },
+    {
+      "name": "Models",
+      "path": "/models",
+      "applies": [
+        "normal",
+        "stress",
+        "empty",
+        "loading",
+        "stale",
+        "unreachable",
+        "unauthorised",
+        "rejected"
+      ],
+      "split": {
+        "storageKey": "atlas-inspector-models",
+        "hide": "Hide Details",
+        "show": "Show Details"
+      }
+    },
+    {
+      "name": "Model",
+      "path": "/model?open=claude-opus-5-6",
+      "applies": [
+        "normal",
+        "stress",
+        "empty",
+        "loading"
+      ]
+    },
+    {
+      "name": "Compare",
+      "path": "/compare",
+      "applies": [
+        "normal",
+        "empty",
+        "loading"
+      ]
+    },
+    {
+      "name": "Finder",
+      "path": "/finder",
+      "applies": [
+        "normal",
+        "empty",
+        "loading"
+      ]
+    },
+    {
+      "name": "News",
+      "path": "/news",
+      "applies": [
+        "normal",
+        "empty",
+        "loading",
+        "unreachable",
+        "rejected"
+      ]
+    },
+    {
+      "name": "Settings",
+      "path": "/settings",
+      "applies": [
+        "normal"
+      ]
+    }
+  ]
+}

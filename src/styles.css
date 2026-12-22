@@ -1,0 +1,224 @@
+@import "tailwindcss";
+@import "@kit/generated/tokens.css";
+@import "@struq/icons/icons.css";
+@import "@struq/icons/states.css";
+@import "@kit/icons.css";
+@import "@kit/components/kit.css";
+@import "./fonts.css";
+
+/* The webfont first, then its metric-matched local fallback (src/fonts.css), so the line boxes and text widths agree (D-094). */
+:root {
+  --font-ui: "Onest Variable", "Onest Fallback", "Onest", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono Fallback", "JetBrains Mono", ui-monospace, monospace;
+}
+
+html { background: var(--surface-floor); color: var(--ink); font: var(--text-body-weight) var(--text-body-size) / var(--text-body-line) var(--font-ui); letter-spacing: var(--text-body-tracking); }
+body { margin: 0; min-block-size: 100dvh; }
+::selection { background: var(--selection-bg); color: var(--selection-ink); }
+
+/* The app's own styles: tokens only, like the kit's. No class names a domain word: list screens share the cell-, rec-, pick- and
+   add- classes, an overview its ov- ones, settings its set- ones. */
+
+/* ---------- List screens: toolbar search, dialogs, cells ---------- */
+.searchfield { position: relative; flex: 0 1 16rem; min-inline-size: 7rem; display: flex; align-items: center; }
+.searchfield > svg { position: absolute; inset-inline-start: var(--space-3); color: var(--ink-faint); pointer-events: none; }
+.searchfield .field { min-block-size: var(--control-h); min-inline-size: 0; padding-inline: calc(var(--space-3) + var(--icon-md) + var(--space-2)) var(--space-8); }
+/* The room for the clear button is only needed once there is text to clear, so an empty field keeps its width for the placeholder. */
+.searchfield .field:placeholder-shown { padding-inline-end: var(--space-3); }
+.searchfield-clear { position: absolute; inset-inline-end: var(--space-1); }
+
+.pick-list, .add-choices { display: grid; gap: var(--gap-tight); }
+.pick-option { justify-content: flex-start; inline-size: 100%; }
+.add-form { display: grid; gap: var(--space-4); }
+.add-choices { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+
+.cell-due { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+.cell-person { display: inline-flex; align-items: center; gap: var(--space-2); min-inline-size: 0; }
+.cell-person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-none { color: var(--ink-faint); }
+
+/* ---------- List screens: the inspector ---------- */
+.rec-title { margin-block-end: calc(-1 * var(--space-3)); }
+.rec-title .field { font-size: var(--text-heading-size); font-weight: var(--text-heading-weight); line-height: var(--text-heading-line); }
+.rec-fields { display: grid; }
+.rec-field { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: var(--gap-control); min-block-size: var(--row-h); border-block-end: var(--hairline) solid var(--line); }
+.rec-field:first-child { border-block-start: var(--hairline) solid var(--line); }
+.rec-field-label { color: var(--ink-muted); }
+.rec-field-value { min-inline-size: 0; display: flex; align-items: center; }
+.rec-pick { justify-content: flex-start; gap: var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); padding-inline: var(--space-2); max-inline-size: calc(100% + var(--space-2)); }
+.rec-section { display: grid; gap: var(--space-2); }
+.rec-section > h4 { margin: 0; }
+.rec-heading { display: flex; align-items: center; gap: var(--gap-control); }
+.rec-description { resize: vertical; min-block-size: calc(var(--control-h) * 2); padding-block: var(--space-2); font: inherit; }
+.rec-activity { list-style: none; margin: 0; padding: 0; display: grid; }
+.rec-event { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--gap-control); min-block-size: var(--row-h); border-block-end: var(--hairline) solid var(--line); }
+.rec-event-text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-event-time { white-space: nowrap; }
+/* D-265: an activity line is one run at body weight, the actor in ink and the rest in muted ink. */
+.rec-event-said { color: var(--ink-muted); }
+.rec-actor { color: var(--ink); }
+.rec-count { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-control); min-block-size: var(--row-h); border-block-end: var(--hairline) solid var(--line); }
+
+/* ---------- Overview: a figures page that scrolls inside its canvas (D-260, 8) ---------- */
+/* A 12-column grid in three tiers by the canvas width, and every panel takes ONE span class (SCAFFOLD.md, "Overview grid"). The
+   class says how wide the panel is, never what it shows, so a new panel is one class and never a new rule here.
+     under 48rem   every panel is a full row.
+     from 48rem    ov-half and ov-side take 6 (pairs); ov-wide and ov-full stay a full row.
+     from 60rem    ov-wide takes 8 and ov-side 4 (a row of 8 + 4, or 4 + 4 + 4); ov-half stays 6; ov-full stays 12.
+   Auto-placement fills a row left to right and never reorders, so a row is gap-free when its spans add up to 12 at every tier. Rows are
+   as tall as their tallest panel. ov-tall (from 60rem) lets one panel run beside two stacked ones. A FitList needs a box with a height
+   of its own, so a FitList panel also takes ov-list (beside others) or ov-feed (alone in its row): a page that scrolls has no row to
+   stretch it into, so the height is counted in rows. */
+.ov-grid { display: grid; gap: var(--gap-panel); grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: stretch; }
+.ov-full, .ov-wide, .ov-side, .ov-half { grid-column: 1 / -1; }
+.ov-list, .ov-feed { block-size: calc((var(--row-h) + var(--hairline)) * 6 + var(--inset) * 2 + var(--space-8)); }
+@container canvas (min-width: 48rem) {
+  .ov-side, .ov-half { grid-column: span 6; }
+  /* Beside other panels a FitList panel takes the row's height: size containment gives it no height of its own, so the row is as tall as
+     the others and the list is stretched into it. Alone in a row (ov-feed) it keeps its counted height. */
+  .ov-list { contain: size; block-size: auto; }
+}
+@container canvas (min-width: 60rem) {
+  .ov-wide { grid-column: span 8; }
+  .ov-side { grid-column: span 4; }
+  .ov-tall { grid-row: span 2; }
+}
+.ov-body { display: grid; gap: var(--space-3); padding: var(--space-3) var(--inset); align-content: start; }
+.ov-total { margin: 0; display: flex; align-items: baseline; gap: var(--space-2); }
+.ov-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--gap-control); inline-size: 100%; min-block-size: var(--row-h); padding: 0; border-radius: 0; justify-content: stretch; text-align: start; }
+.ov-row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-row-due { white-space: nowrap; }
+
+.ov-event { display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: var(--gap-control); inline-size: 100%; min-block-size: var(--row-h); padding: 0; border-radius: 0; justify-content: stretch; text-align: start; }
+.ov-event-text, .ov-event-aside { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Settings ---------- */
+.set-panel { max-inline-size: var(--shell-column); }
+.set-cards { display: grid; gap: var(--gap-section); }
+
+/* An inspector row that is a button: a related row that opens on its own screen. */
+.rec-link { inline-size: 100%; border-radius: 0; justify-content: stretch; text-align: start; }
+
+/* ---------- Model Atlas: logos, the model cell, the inspector extras ---------- */
+/* A logo is an identity mark like an avatar: bare, at an icon size, never on a tile (D-243). A one-colour logo is painted in the ink. */
+.logo { display: inline-block; flex: none; inline-size: var(--icon-md); block-size: var(--icon-md); object-fit: contain; }
+.logo[data-size="sm"] { inline-size: var(--icon-sm); block-size: var(--icon-sm); }
+.logo[data-size="lg"] { inline-size: var(--icon-xl); block-size: var(--icon-xl); }
+.logo-mono { background: currentColor; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+.cell-model { display: inline-flex; align-items: center; gap: var(--space-2); min-inline-size: 0; }
+.lv-title.cell-model > .logo { color: var(--ink); }
+
+.rec { display: grid; gap: var(--gap-section); }
+.rec-name { display: flex; align-items: center; gap: var(--gap-control); margin: 0; }
+.rec-actions { display: flex; flex-wrap: wrap; gap: var(--gap-control); }
+.rec-bench { display: grid; }
+.rec-bench-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 4rem; align-items: center; gap: var(--gap-control); min-block-size: var(--row-h); border-block-end: var(--hairline) solid var(--line); }
+.rec-bench-row:first-child { border-block-start: var(--hairline) solid var(--line); }
+.rec-bench-val { text-align: end; white-space: nowrap; }
+.rec-links { display: grid; }
+.rec-story { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--gap-control); min-block-size: var(--row-h); padding-inline: 0; border-block-end: var(--hairline) solid var(--line); }
+.rec-story-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-who { display: flex; align-items: center; gap: var(--gap-control); margin-block-end: var(--space-3); }
+
+/* ---------- Overview extras ---------- */
+.ov-row-aside { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-row:has(.ov-row-aside) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.ov-story { grid-template-columns: minmax(0, 1fr) auto; }
+.ov-row:has(> .logo):not(:has(.ov-row-aside)) { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+/* ---------- The scatter (canon-gap: drawn with the kit's chart tokens, see screens/Scatter.tsx) ---------- */
+.sc { display: grid; gap: var(--space-2); min-inline-size: 0; }
+.sc-svg { display: block; overflow: visible; }
+.sc-grid { stroke: var(--line); stroke-width: var(--hairline); }
+.sc-base { stroke: var(--chart-baseline); stroke-width: var(--hairline); }
+.sc-tick { fill: var(--ink-faint); font-size: var(--text-meta-size); font-variant-numeric: tabular-nums; }
+.sc-label { fill: var(--ink-muted); font-size: var(--text-meta-size); paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+.sc-label[data-on] { fill: var(--ink); }
+.sc-dot { cursor: pointer; outline: none; }
+.sc-hit { fill: transparent; }
+.sc-mark { fill: var(--lab); stroke: var(--surface-1); stroke-width: 2px; }
+.sc-dot[data-open] .sc-mark { fill: var(--surface-1); stroke: var(--lab); stroke-width: 2.5px; }
+.sc-dot[data-on] .sc-mark, .sc-dot:focus-visible .sc-mark { stroke: var(--ink); }
+.sc-dot:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.sc-dot:focus-visible .sc-hit { stroke: var(--focus); stroke-width: var(--focus-width); }
+.sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.sc-key { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); font-size: var(--text-meta-size); }
+.sc-swatch { inline-size: var(--space-2); block-size: var(--space-2); border-radius: var(--radius-pill); background: var(--chart-1); }
+.sc-swatch[data-open] { background: var(--chart-2); }
+.sc-axis { margin: 0; }
+.sc-ring { display: inline-block; inline-size: var(--space-3); block-size: var(--space-3); border-radius: var(--radius-pill); border: 2px solid var(--ink-muted); }
+.sc-read { margin: 0; min-block-size: var(--text-meta-line); }
+
+/* ---------- Compare ---------- */
+.cmp { display: grid; }
+.cmp-scroll { overflow-x: auto; }
+.cmp-table { inline-size: 100%; border-collapse: collapse; min-inline-size: 36rem; }
+.cmp-table th, .cmp-table td { padding: var(--space-2) var(--space-5) var(--space-2) var(--inset); text-align: start; vertical-align: middle; border-block-end: var(--hairline) solid var(--line); font-weight: var(--text-body-weight); }
+.cmp-table thead th { vertical-align: bottom; }
+.cmp-measure { color: var(--ink-muted); white-space: nowrap; inline-size: 9rem; }
+.cmp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-control); }
+.cmp-name { display: flex; align-items: center; gap: var(--gap-control); padding-inline: 0; text-align: start; justify-content: flex-start; min-inline-size: 0; }
+.cmp-name > span { display: grid; min-inline-size: 0; }
+.cmp-lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-cell { display: grid; grid-template-columns: 5.5rem minmax(4rem, 1fr); align-items: center; gap: var(--gap-control); }
+.cmp-val { color: var(--ink-muted); white-space: nowrap; }
+.cmp-table td[data-best] .cmp-val { color: var(--ink); font-weight: var(--text-strong-weight); }
+
+/* ---------- Finder ---------- */
+.fd-grid { display: grid; gap: var(--gap-panel); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@container canvas (min-width: 56rem) { .fd-grid { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
+.fd-side, .fd-main { display: grid; gap: var(--gap-panel); min-inline-size: 0; }
+.fd-controls { display: grid; gap: var(--space-3); }
+.fd-rows { display: grid; }
+.fd-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.fd-row { display: grid; grid-template-columns: 1.5rem auto minmax(0, 1fr) minmax(7rem, 10rem); align-items: center; gap: var(--gap-control); inline-size: 100%; min-block-size: calc(var(--row-h) * 1.5); padding-inline: var(--inset); border-radius: 0; border-block-end: var(--hairline) solid var(--line); justify-content: stretch; text-align: start; font-weight: var(--text-body-weight); }
+.fd-name { display: grid; min-inline-size: 0; }
+.fd-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-score { display: grid; grid-template-columns: minmax(0, 1fr) 3rem; align-items: center; gap: var(--gap-control); text-align: end; }
+.fd-cost { display: grid; gap: var(--space-4); }
+.fd-inputs { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-4); }
+.fd-inputs > .field-wrap, .fd-inputs > label { max-inline-size: 14rem; }
+
+/* ---------- News: the reading pane's body ---------- */
+.nw-body { display: grid; gap: var(--space-5); max-inline-size: var(--shell-measure-prose); }
+.nw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; }
+.nw-summary { margin: 0; font-size: var(--text-title-size); line-height: var(--text-title-line); }
+.nw-sources, .nw-models { display: grid; gap: var(--space-2); }
+.nw-sources ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.nw-link { color: var(--ink); text-underline-offset: 3px; border-radius: var(--radius-xs); }
+.nw-link:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
+.nw-model-row { display: flex; flex-wrap: wrap; gap: var(--gap-control); }
+.nw-model { gap: var(--space-2); }
+
+/* ---------- Named meters: a ranked list of models (screens/NamedMeters.tsx) ---------- */
+.nm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.nm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name val" "meter meter"; align-items: center; gap: var(--space-1) var(--gap-control); inline-size: 100%; padding-block: var(--space-2); padding-inline: 0; border-radius: 0; justify-content: stretch; text-align: start; font-weight: var(--text-body-weight); }
+.nm-name { grid-area: name; display: flex; align-items: center; gap: var(--space-2); min-inline-size: 0; }
+.nm-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nm-val { grid-area: val; white-space: nowrap; }
+.nm-meter { grid-area: meter; }
+
+/* ---------- Colour: each lab's hue, and series bars ---------- */
+/* The lab hue (domain/labColour.ts) is painted at a lightness per theme that keeps a mark at 3:1 or more on every surface, with more
+   chroma than a person's identity colour, as the client asked for a more colourful app. Never a status, never the accent. */
+:root, [data-theme="light"] { --lab-l: 0.56; --lab-c: 0.16; }
+[data-theme="dark"] { --lab-l: 0.76; --lab-c: 0.13; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lab-l: 0.76; --lab-c: 0.13; } }
+/* canon-allow: raw-colour the lab identity colour is built from the per-theme lab lightness and chroma above and the lab's hue, the identity rule of D-031 */
+.lab { --lab: oklch(var(--lab-l) var(--lab-c) var(--lab-h, 0)); }
+
+.bar { position: relative; display: block; block-size: var(--space-2); border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.bar-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--chart-1); }
+.bar.lab .bar-fill { background: var(--lab); }
+.bar[data-tone="2"] .bar-fill { background: var(--chart-2); }
+.bar[data-tone="3"] .bar-fill { background: var(--chart-3); }
+.bar[data-tone="4"] .bar-fill { background: var(--chart-4); }
+.bar[data-tone="5"] .bar-fill { background: var(--chart-5); }
+.swatch { display: inline-block; flex: none; inline-size: var(--space-3); block-size: var(--space-3); border-radius: var(--radius-pill); background: var(--lab); }
+.swatch[data-tone="2"] { background: var(--chart-2); }
+.swatch[data-tone="3"] { background: var(--chart-3); }
+.swatch[data-tone="5"] { background: var(--chart-5); }
+.lb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name val" "bar bar"; align-items: center; gap: var(--space-1) var(--gap-control); padding-block: var(--space-2); }
+.lb-row > .nm-name { grid-area: name; }
+.lb-row > .bar { grid-area: bar; }
+.lb-row > .nm-val { grid-area: val; }

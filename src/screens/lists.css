@@ -1,0 +1,12 @@
+/* The row anatomy of the list screens (D-260): the title in strong with one meta fact beside it, and the next fact with its date in
+   meta. Tokens only, like the app's styles.css; imported by the list screens that use these cells. */
+.cell-next { justify-content: flex-start; }
+/* D-265: one emphasis per row. The deadline reads in muted ink; only an open task past its date is in full ink, beside the late glyph. */
+.cell-next { color: var(--ink-muted); }
+.cell-next[data-late] { color: var(--ink); }
+.cell-next-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+
+/* canon-gap: the kit's name column keeps three space-16 steps at least, which with a figure column and the row end is wider than a
+   360 phone. A model name ("Claude Opus 5.6") reads whole in two and a quarter, so the model list sets that; wide lists are unchanged
+   because the name column takes the free space there. */
+.ws-list .lv { --lv-primary-min: calc(var(--space-16) * 1.75); }
