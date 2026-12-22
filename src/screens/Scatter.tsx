@@ -1,9 +1,13 @@
 // canon-gap: the kit's charts have no scatter plot (Line, Bars, Ring, Heatmap, Spark). Intelligence against price is the one question
 // this app exists for, so it is drawn here with the kit's chart tokens: series tones for the two groups, the baseline and faint ink for
-// the axes, meta text for the ticks. Each dot is a button that opens the model; the strongest models are named in place, the rest by
-// their accessible name and on focus or hover. It draws at its own measured width, so it never scales text.
+// the axes, meta text for the ticks. Each dot is a button that opens the model, in its lab's colour, hollow for open weights (shape, not
+// only colour, says which); the strongest models are named in place, the rest by their accessible name and on focus or hover. It draws
+// at its own measured width, so it never scales text. On the view's first visit the dots rise in with the list stagger (D-075).
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { blended, type Model } from "../domain/model";
+import { motion } from "motion/react";
+import { listItem, useFirstVisit } from "@kit/motion";
+import { labHue, labStyle } from "../domain/labColour";
+import { blended, labsOf, type Model } from "../domain/model";
 import { score, usd } from "../app/fmt";
 
 const TICKS = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
@@ -34,6 +38,7 @@ export function Scatter({ models, onOpen, label }: { models: readonly Model[]; o
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [focus, setFocus] = useState<string | null>(null);
+  const first = useFirstVisit("overview-scatter");
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -79,10 +84,12 @@ export function Scatter({ models, onOpen, label }: { models: readonly Model[]; o
             {plot.labels.map((l) => (
               <text key={`l${l.m.id}`} className="sc-label" data-on={focus === l.m.id ? "" : undefined} x={l.x} y={l.y + 4} textAnchor={l.end ? "end" : "start"}>{l.m.name}</text>
             ))}
-            {plot.points.map((p) => (
-              <g
+            {plot.points.map((p, n) => (
+              <motion.g
                 key={p.m.id}
-                className="sc-dot"
+                {...listItem(n, first)}
+                className="sc-dot lab"
+                style={labStyle(p.m.lab)}
                 data-open={p.m.open ? "" : undefined}
                 data-on={focus === p.m.id ? "" : undefined}
                 tabIndex={0}
@@ -101,17 +108,19 @@ export function Scatter({ models, onOpen, label }: { models: readonly Model[]; o
                 onBlur={() => setFocus(null)}
               >
                 <circle className="sc-hit" cx={p.x} cy={p.y} r={12} />
-                <circle className="sc-mark" cx={p.x} cy={p.y} r={5} />
-              </g>
+                <circle className="sc-mark" cx={p.x} cy={p.y} r={5.5} />
+              </motion.g>
             ))}
           </>
         ) : null}
       </svg>
       <div className="sc-foot">
-        <span className="sc-key"><span className="sc-swatch" aria-hidden="true" />Proprietary</span>
-        <span className="sc-key"><span className="sc-swatch" data-open="" aria-hidden="true" />Open weights</span>
-        <span className="t-meta sc-axis">Blended price per million tokens, log scale. Up and to the left is better value.</span>
+        {labsOf(models).sort((a, b) => labHue(a) - labHue(b)).map((lab) => (
+          <span key={lab} className="sc-key lab" style={labStyle(lab)}><span className="swatch" aria-hidden="true" />{lab}</span>
+        ))}
+        <span className="sc-key"><span className="sc-ring" aria-hidden="true" />Open weights</span>
       </div>
+      <p className="t-meta sc-axis">Blended price per million tokens, log scale. Up and to the left is better value.</p>
       <p className="t-meta sc-read" aria-live="polite">
         {focus ? (() => {
           const m = models.find((x) => x.id === focus);

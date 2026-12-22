@@ -3,7 +3,7 @@
 // meters, the latest news, the newest releases and the labs. The canvas scrolls (D-260, 8); the shell never does. Every panel takes one
 // span class (ov-full, ov-wide, ov-side, ov-half) and a FitList panel also ov-list: SCAFFOLD.md, "Overview grid".
 import { useMemo } from "react";
-import { Bars, FitList, HeaderSlot, KpiBand, Panel, type KpiCell, type PanelState } from "@kit/components";
+import { FitList, HeaderSlot, KpiBand, Panel, type KpiCell, type PanelState } from "@kit/components";
 import { useScreenFixture, type FixtureId } from "@kit/fixtures";
 import { DATA_AS_OF } from "../domain/data";
 import { showRecord, showStory } from "../domain/links";
@@ -14,7 +14,7 @@ import { glyphOf, wordOf } from "../domain/registry";
 import { useModels } from "../domain/store";
 import { dayText, fmt, longDay, score, tps, usd } from "../app/fmt";
 import { useRoute } from "../app/router";
-import { NamedMeters, type NamedMeter } from "./NamedMeters";
+import { LabBars, NamedMeters, type NamedMeter } from "./NamedMeters";
 import { Scatter } from "./Scatter";
 
 export const OVERVIEW_FIXTURES: readonly FixtureId[] = ["normal", "stress", "empty", "loading", "unauthorised", "rejected"];
@@ -89,19 +89,19 @@ export function Overview() {
 
         <Panel id="top" glyph={glyphOf("section-top")} title={wordOf("section-top")} meta="intelligence index" state={state} result={result} className="ov-side">
           <div className="panel-pad">
-            <NamedMeters label="The models with the highest intelligence index" items={o ? ranked(o.byIndex, (m) => m.index, (m) => score(m.index)) : []} onOpen={open} />
+            <NamedMeters label="The models with the highest intelligence index" items={o ? ranked(o.byIndex, (m) => m.index, (m) => score(m.index)) : []} onOpen={open} visit="overview-top" />
           </div>
         </Panel>
 
         <Panel id="value" glyph={glyphOf("section-value")} title={wordOf("section-value")} meta="points per dollar" state={state} result={result} className="ov-side">
           <div className="panel-pad">
-            <NamedMeters label="The models with the most intelligence per dollar" items={o ? ranked([...models].sort((a, b) => valueOf(b) - valueOf(a)), valueOf, (m) => score(valueOf(m))) : []} onOpen={open} />
+            <NamedMeters label="The models with the most intelligence per dollar" items={o ? ranked([...models].sort((a, b) => valueOf(b) - valueOf(a)), valueOf, (m) => score(valueOf(m))) : []} onOpen={open} visit="overview-value" />
           </div>
         </Panel>
 
         <Panel id="fast" glyph={glyphOf("section-fast")} title={wordOf("section-fast")} meta="output tokens per second" state={state} result={result} className="ov-side">
           <div className="panel-pad">
-            <NamedMeters label="The fastest models" items={o ? ranked([...models].sort((a, b) => b.speed - a.speed), (m) => m.speed, (m) => tps(m.speed)) : []} onOpen={open} />
+            <NamedMeters label="The fastest models" items={o ? ranked([...models].sort((a, b) => b.speed - a.speed), (m) => m.speed, (m) => tps(m.speed)) : []} onOpen={open} visit="overview-fast" />
           </div>
         </Panel>
 
@@ -137,7 +137,7 @@ export function Overview() {
 
         <Panel id="labs" glyph={glyphOf("metric-labs")} title="Best model per lab" meta="intelligence index" state={state} result={result} className="ov-half">
           <div className="panel-pad">
-            <Bars label="The best intelligence index of each lab" items={o ? o.labs.map((l) => ({ id: l.lab, label: l.lab, value: l.best })) : []} format={score} />
+            <LabBars label="The best intelligence index of each lab" items={o ? o.labs.map((l) => ({ lab: l.lab, value: l.best })) : []} format={score} visit="overview-labs" />
           </div>
         </Panel>
       </div>

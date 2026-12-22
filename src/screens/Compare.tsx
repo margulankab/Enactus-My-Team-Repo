@@ -2,7 +2,9 @@
 // per model with its logo and a way to take it off, a row per measure with the figure and a thin meter scaled to the whole atlas.
 // The best figure of a row is in strong ink; the rest stay muted. Models join from here (the picker), from a row's menu or with "c".
 import { useMemo } from "react";
-import { EmptyState, IconButton, Meter, Panel, Select, reportAction } from "@kit/components";
+import { motion } from "motion/react";
+import { EmptyState, Figure, IconButton, Panel, Select, reportAction } from "@kit/components";
+import { listItem, useFirstVisit } from "@kit/motion";
 import { useScreenFixture, type FixtureId } from "@kit/fixtures";
 import { COMPARE_MAX, addToCompare, removeFromCompare, useCompared } from "../domain/compare";
 import { showRecord } from "../domain/links";
@@ -12,6 +14,10 @@ import { glyphOf, wordOf } from "../domain/registry";
 import { allModels, modelById, useModels } from "../domain/store";
 import { ctx, longDay, pctScore, score, secs, tps, usd } from "../app/fmt";
 import { useRoute } from "../app/router";
+import { Bar } from "./Bar";
+
+/** Each column's series tone, in order: the three chart tones that are not ink (chart-1 is ink). */
+const TONES = [2, 3, 5] as const;
 
 export const COMPARE_FIXTURES: readonly FixtureId[] = ["normal", "empty", "loading"];
 
@@ -35,6 +41,7 @@ export function Compare() {
   const ids = useCompared();
   const picked = ids.map(modelById).filter((m): m is Model => m !== undefined && models.some((x) => x.id === m.id));
   const state = fixture === "loading" ? "loading" : "ready";
+  const first = useFirstVisit("compare");
 
   // Per row: the best figure among the picked models, and the largest in the atlas for the meter's full end.
   const table = useMemo(
@@ -71,9 +78,10 @@ export function Compare() {
               <thead>
                 <tr>
                   <th scope="col" className="cmp-measure"><span className="sr-only">Measure</span></th>
-                  {picked.map((m) => (
-                    <th key={m.id} scope="col">
+                  {picked.map((m, i) => (
+                    <motion.th key={m.id} scope="col" {...listItem(i, first)}>
                       <span className="cmp-head">
+                        <span className="swatch" data-tone={TONES[i]} aria-hidden="true" />
                         <button type="button" className="ctl cmp-name" onClick={() => go(showRecord(m.id))}>
                           <ModelLogo model={m} size="md" />
                           <span>
@@ -83,7 +91,7 @@ export function Compare() {
                         </button>
                         <IconButton glyph="close" label={`Remove ${m.name}`} size="md" onClick={() => reportAction({ message: `${m.name} removed from compare`, undo: removeFromCompare([m.id]) })} />
                       </span>
-                    </th>
+                    </motion.th>
                   ))}
                 </tr>
               </thead>
@@ -97,8 +105,9 @@ export function Compare() {
                           <span className="rec-none">No reading</span>
                         ) : (
                           <span className="cmp-cell">
-                            <span className="t-num cmp-val">{r.text(v)}</span>
-                            <Meter value={r.high ? v : max - v + Math.min(...allModels().map((m) => r.get(m) ?? max))} limit={max} good="none" label={`${picked[i].name}, ${r.label}: ${r.text(v)}`} />
+                            <span className="t-num cmp-val"><Figure value={v} format={r.text} round={false} label={`${picked[i].name}, ${r.label}`} /></span>
+                            {/* Longer is better on every row: for price and latency the bar measures how far below the dearest or slowest model it is. */}
+                            <Bar value={r.high ? v : max - v + Math.min(...allModels().map((m) => r.get(m) ?? max))} max={max} tone={TONES[i]} first={first} index={i} label={`${picked[i].name}, ${r.label}: ${r.text(v)}`} />
                           </span>
                         )}
                       </td>

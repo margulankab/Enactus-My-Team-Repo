@@ -136,16 +136,17 @@ body { margin: 0; min-block-size: 100dvh; }
 .sc-label[data-on] { fill: var(--ink); }
 .sc-dot { cursor: pointer; outline: none; }
 .sc-hit { fill: transparent; }
-.sc-mark { fill: var(--chart-1); stroke: var(--surface-1); stroke-width: 2px; }
-.sc-dot[data-open] .sc-mark { fill: var(--chart-2); }
+.sc-mark { fill: var(--lab); stroke: var(--surface-1); stroke-width: 2px; }
+.sc-dot[data-open] .sc-mark { fill: var(--surface-1); stroke: var(--lab); stroke-width: 2.5px; }
 .sc-dot[data-on] .sc-mark, .sc-dot:focus-visible .sc-mark { stroke: var(--ink); }
 .sc-dot:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px; }
 .sc-dot:focus-visible .sc-hit { stroke: var(--focus); stroke-width: var(--focus-width); }
-.sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.sc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .sc-key { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--ink-muted); font-size: var(--text-meta-size); }
 .sc-swatch { inline-size: var(--space-2); block-size: var(--space-2); border-radius: var(--radius-pill); background: var(--chart-1); }
 .sc-swatch[data-open] { background: var(--chart-2); }
-.sc-axis { margin-inline-start: auto; }
+.sc-axis { margin: 0; }
+.sc-ring { display: inline-block; inline-size: var(--space-3); block-size: var(--space-3); border-radius: var(--radius-pill); border: 2px solid var(--ink-muted); }
 .sc-read { margin: 0; min-block-size: var(--text-meta-line); }
 
 /* ---------- Compare ---------- */
@@ -196,3 +197,24 @@ body { margin: 0; min-block-size: 100dvh; }
 .nm-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nm-val { grid-area: val; white-space: nowrap; }
 .nm-meter { grid-area: meter; }
+
+/* ---------- Colour: each lab's hue, and series bars ---------- */
+/* The lab hue (domain/labColour.ts) is painted at a lightness per theme that keeps a mark at 3:1 or more on every surface, with more
+   chroma than a person's identity colour, as the client asked for a more colourful app. Never a status, never the accent. */
+:root, [data-theme="light"] { --lab-l: 0.56; --lab-c: 0.16; }
+[data-theme="dark"] { --lab-l: 0.76; --lab-c: 0.13; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --lab-l: 0.76; --lab-c: 0.13; } }
+/* canon-allow: raw-colour the lab identity colour is built from the per-theme lab lightness and chroma above and the lab's hue, the identity rule of D-031 */
+.lab { --lab: oklch(var(--lab-l) var(--lab-c) var(--lab-h, 0)); }
+
+.bar { position: relative; display: block; block-size: var(--space-2); border-radius: var(--radius-pill); background: var(--surface-3); overflow: hidden; }
+.bar-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--chart-1); }
+.bar.lab .bar-fill { background: var(--lab); }
+.bar[data-tone="2"] .bar-fill { background: var(--chart-2); }
+.bar[data-tone="3"] .bar-fill { background: var(--chart-3); }
+.bar[data-tone="4"] .bar-fill { background: var(--chart-4); }
+.bar[data-tone="5"] .bar-fill { background: var(--chart-5); }
+.swatch { display: inline-block; flex: none; inline-size: var(--space-3); block-size: var(--space-3); border-radius: var(--radius-pill); background: var(--lab); }
+.swatch[data-tone="2"] { background: var(--chart-2); }
+.swatch[data-tone="3"] { background: var(--chart-3); }
+.swatch[data-tone="5"] { background: var(--chart-5); }

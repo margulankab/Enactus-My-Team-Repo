@@ -2,7 +2,9 @@
 // limits (price, context, weights); on the right the best matches with their score and why, and what they would cost a month at
 // your volume. Every change ranks again at once; nothing is saved.
 import { useMemo, useState } from "react";
-import { EmptyState, Field, Meter, Panel, Segmented, Select, SettingsRow, Switch } from "@kit/components";
+import { motion } from "motion/react";
+import { EmptyState, Field, Figure, Panel, Segmented, Select, SettingsRow, Switch } from "@kit/components";
+import { listItem, transitions, useFirstVisit } from "@kit/motion";
 import { useScreenFixture, type FixtureId } from "@kit/fixtures";
 import { DIMS, LEVELS, PRESETS, rank, type DimId, type Weights } from "../domain/finder";
 import { showRecord } from "../domain/links";
@@ -12,6 +14,7 @@ import { glyphOf, wordOf } from "../domain/registry";
 import { useModels } from "../domain/store";
 import { fmt, usd } from "../app/fmt";
 import { useRoute } from "../app/router";
+import { Bar } from "./Bar";
 import { NamedMeters } from "./NamedMeters";
 
 export const FINDER_FIXTURES: readonly FixtureId[] = ["normal", "empty", "loading"];
@@ -46,6 +49,7 @@ export function Finder() {
   const [openOnly, setOpenOnly] = useState(false);
   const [millions, setMillions] = useState("100");
   const [share, setShare] = useState<string>("75");
+  const first = useFirstVisit("finder-matches");
 
   const choosePreset = (id: string) => {
     setPreset(id);
@@ -95,7 +99,8 @@ export function Finder() {
           ) : (
             <ol className="fd-list">
               {top.map((x, i) => (
-                <li key={x.model.id}>
+                // A new ranking moves each row to its new place (one position transform, control duration); the first visit staggers in (D-075).
+                <motion.li key={x.model.id} layout="position" {...listItem(i, first)} transition={{ ...listItem(i, first).transition, layout: transitions.control }}>
                   <button type="button" className="ctl fd-row" onClick={() => go(showRecord(x.model.id))}>
                     <span className="t-meta t-num fd-rank">{i + 1}</span>
                     <ModelLogo model={x.model} size="md" />
@@ -104,11 +109,11 @@ export function Finder() {
                       <span className="t-meta">Strong on {x.strengths.map((s) => wordOf(DIMS.find((d) => d.id === s)!.meaning).toLowerCase()).join(" and ")}</span>
                     </span>
                     <span className="fd-score">
-                      <Meter value={Math.round(x.score * 100)} limit={100} good="up" label={`${x.model.name} matches ${Math.round(x.score * 100)}%`} />
-                      <span className="t-num t-strong">{fmt.int(Math.round(x.score * 100))}%</span>
+                      <Bar value={x.score * 100} max={100} lab={x.model.lab} first={first} index={i} label={`${x.model.name} matches ${Math.round(x.score * 100)}%`} />
+                      <span className="t-num t-strong"><Figure value={Math.round(x.score * 100)} format={(n) => `${fmt.int(n)}%`} reserve="100%" label={`${x.model.name} match`} /></span>
                     </span>
                   </button>
-                </li>
+                </motion.li>
               ))}
             </ol>
           )}
@@ -120,7 +125,7 @@ export function Finder() {
               <Field label="Million tokens a month" value={millions} onChange={setMillions} inputMode="numeric" />
               <Segmented label="Input and output" value={share} onChange={setShare} options={SHARE} />
             </div>
-            <NamedMeters label="Monthly cost of the best matches" items={top.map((x) => ({ model: x.model, value: monthly(x.model, volume, inputShare), text: usd(monthly(x.model, volume, inputShare)) }))} onOpen={(m) => go(showRecord(m.id))} />
+            <NamedMeters label="Monthly cost of the best matches" visit="finder-cost" items={top.map((x) => ({ model: x.model, value: monthly(x.model, volume, inputShare), text: usd(monthly(x.model, volume, inputShare)), format: usd }))} onOpen={(m) => go(showRecord(m.id))} />
           </div>
         </Panel>
       </div>

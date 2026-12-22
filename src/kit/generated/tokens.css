@@ -30,7 +30,7 @@
   --primary-press: #030201;
   --primary-on: #faf6ee;
   --accent: var(--accent-600);
-  --accent-fill: var(--accent-600);
+  --accent-fill: var(--accent-500);
   --accent-on: #fff8f0;
   --accent-strong: var(--accent-700);
   --icon-accent-live: var(--accent-600);
@@ -56,10 +56,10 @@
   --scrollbar-thumb: #d6ccb9;
   --scrollbar-thumb-hover: #bdb19b;
   --chart-1: var(--ink);
-  --chart-2: #2f7d74;
-  --chart-3: #7a4e7e;
-  --chart-4: #6b7a2e;
-  --chart-5: #8a6a3a;
+  --chart-2: #0d8a7c;
+  --chart-3: #9a3fbf;
+  --chart-4: #4d8a14;
+  --chart-5: #b86a00;
   --chart-previous: #7a716b;
   --chart-baseline: var(--line-strong);
   --chart-ramp-1: #d9d5ce;
@@ -90,13 +90,13 @@
 
 :root {
   /* Accent ramp, resolved at build time */
-  --accent-100: #f5e1d9;
-  --accent-300: #dca58d;
-  --accent-400: #ca805e;
-  --accent-500: #b85c2e;
-  --accent-600: #9b4c25;
-  --accent-700: #7e3d1d;
-  --accent-900: #391808;
+  --accent-100: #e0e2ff;
+  --accent-300: #a5a6ff;
+  --accent-400: #847dff;
+  --accent-500: #6a4cff;
+  --accent-600: #583fd7;
+  --accent-700: #4732b1;
+  --accent-900: #1d1252;
 
   /* Fonts */
   --font-ui: "Onest Variable", "Onest Fallback", "Onest", ui-sans-serif, system-ui, sans-serif;
@@ -359,10 +359,10 @@
   --scrollbar-thumb: #454545;
   --scrollbar-thumb-hover: #5e5e5e;
   --chart-1: var(--ink);
-  --chart-2: #6cc0b0;
-  --chart-3: #c49ac8;
-  --chart-4: #b7c46a;
-  --chart-5: #d1ad74;
+  --chart-2: #3fd2bc;
+  --chart-3: #cf8cf5;
+  --chart-4: #a8d958;
+  --chart-5: #f2b04c;
   --chart-previous: #8a8a8a;
   --chart-baseline: var(--line-strong);
   --chart-ramp-1: #313131;
@@ -439,10 +439,10 @@
     --scrollbar-thumb: #454545;
     --scrollbar-thumb-hover: #5e5e5e;
     --chart-1: var(--ink);
-    --chart-2: #6cc0b0;
-    --chart-3: #c49ac8;
-    --chart-4: #b7c46a;
-    --chart-5: #d1ad74;
+    --chart-2: #3fd2bc;
+    --chart-3: #cf8cf5;
+    --chart-4: #a8d958;
+    --chart-5: #f2b04c;
     --chart-previous: #8a8a8a;
     --chart-baseline: var(--line-strong);
     --chart-ramp-1: #313131;
@@ -475,13 +475,13 @@
 /* Accent preview: set --app-accent to re-derive the accent ramp. Without it the values equal the hex above. */
 @supports (color: color-mix(in oklab, red 50%, blue)) {
   :root {
-    --accent-100: color-mix(in oklab, white 82%, var(--app-accent, #b85c2e));
-    --accent-300: color-mix(in oklab, white 45%, var(--app-accent, #b85c2e));
-    --accent-400: color-mix(in oklab, white 22%, var(--app-accent, #b85c2e));
-    --accent-500: var(--app-accent, #b85c2e);
-    --accent-600: color-mix(in oklab, black 12%, var(--app-accent, #b85c2e));
-    --accent-700: color-mix(in oklab, black 24%, var(--app-accent, #b85c2e));
-    --accent-900: color-mix(in oklab, black 56%, var(--app-accent, #b85c2e));
+    --accent-100: color-mix(in oklab, white 82%, var(--app-accent, #6a4cff));
+    --accent-300: color-mix(in oklab, white 45%, var(--app-accent, #6a4cff));
+    --accent-400: color-mix(in oklab, white 22%, var(--app-accent, #6a4cff));
+    --accent-500: var(--app-accent, #6a4cff);
+    --accent-600: color-mix(in oklab, black 12%, var(--app-accent, #6a4cff));
+    --accent-700: color-mix(in oklab, black 24%, var(--app-accent, #6a4cff));
+    --accent-900: color-mix(in oklab, black 56%, var(--app-accent, #6a4cff));
   }
 }
 

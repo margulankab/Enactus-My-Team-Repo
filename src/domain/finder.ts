@@ -27,7 +27,7 @@ export const LEVELS = [
 export const PRESETS: readonly { id: string; label: string; weights: Weights }[] = [
   { id: "balanced", label: "Balanced", weights: { index: 3, code: 1, agents: 1, speed: 1, price: 2, context: 1 } },
   { id: "coding", label: "Coding agent", weights: { index: 2, code: 3, agents: 3, speed: 1, price: 1, context: 1 } },
-  { id: "scale", label: "Chat at scale", weights: { index: 1, code: 0, agents: 0, speed: 3, price: 3, context: 0 } },
+  { id: "scale", label: "High volume", weights: { index: 1, code: 0, agents: 0, speed: 3, price: 3, context: 0 } },
   { id: "reasoning", label: "Hard reasoning", weights: { index: 3, code: 1, agents: 1, speed: 0, price: 0, context: 1 } },
 ];
 

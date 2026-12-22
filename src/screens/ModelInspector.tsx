@@ -1,7 +1,7 @@
 // The inspector of the model list (D-259): the name with its logo, label and value rows for the facts, the six benchmarks as meters,
 // and the stories that mention the model. No forms: the data is a sourced snapshot. The model's own page shows the same pieces.
 import type { ReactNode } from "react";
-import { Button, Meter, reportAction } from "@kit/components";
+import { Button, reportAction } from "@kit/components";
 import { addToCompare, useCompared } from "../domain/compare";
 import { WeightsMark } from "../domain/columns";
 import { showRecord, showStory } from "../domain/links";
@@ -12,6 +12,7 @@ import { allModels } from "../domain/store";
 import { ctx, dayText, fmt, longDay, pctScore, score, secs, tps, usd } from "../app/fmt";
 import { counted } from "../app/plural";
 import { useRoute } from "../app/router";
+import { Bar } from "./Bar";
 import { Field, SectionTitle } from "./fields";
 
 /** 1st, 2nd, 3rd, 11th, 21st. */
@@ -54,7 +55,7 @@ export function ModelBenchmarks({ model: m }: { model: Model }) {
         return (
           <div key={b.id} className="rec-bench-row">
             <span className="rec-field-label">{b.short}</span>
-            {v === null ? <span className="rec-none">No reading</span> : <Meter value={v} limit={100} good="up" label={`${b.name}: ${pctScore(v)}`} />}
+            {v === null ? <span className="rec-none">No reading</span> : <Bar value={v} max={100} lab={m.lab} label={`${b.name}: ${pctScore(v)}`} />}
             <span className="t-num rec-bench-val">{v === null ? "" : pctScore(v)}</span>
           </div>
         );

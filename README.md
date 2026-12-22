@@ -48,7 +48,8 @@ the last change.
   scoring and the CSV export.
 - `src/screens/`: one file per screen, listed in `screens/index.tsx`.
 - `src/app/`: router, formatter (British English, US dollars), small stores and the search field.
-- `src/kit/`: the struq-ui kit, copied unchanged from the skill. Tokens, components, meanings, motion and the gates.
+- `src/kit/`: the struq-ui kit, copied from the skill. Tokens, components, meanings, motion and the gates. Only
+  `tokens.json` (and the files `build-tokens.mjs` generates from it) differs: see Colour and motion below.
 
 ## Data
 
@@ -64,6 +65,20 @@ the last change.
 Logos are from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT licence). They are trademarks of their owners and
 are used only to identify each lab and model.
 
+## Colour and motion
+
+- **Accent and chart tones** (`src/kit/tokens.json`): a violet accent (`#6a4cff`, the one per-app input) and more saturated
+  chart tones in both themes. `node src/kit/build-tokens.mjs --report` passes all of its contrast and distinctness checks
+  (0 failures).
+- **Lab colours** (`src/domain/labColour.ts`, `.lab` in `styles.css`): each lab has one hue, painted at a per-theme lightness and
+  chroma that keep a mark at 3:1 or more on every surface. It works like the kit's identity colour (D-031) with more chroma.
+  The logo and name always appear too, so colour never carries meaning alone. On the value map, open-weights models are hollow
+  rings, so shape (not colour) shows the weights.
+- **Motion** (`src/screens/Bar.tsx` and the screens), using only the kit's presets: bars grow from their start edge (`scaleX`)
+  and rows and dots rise in with the list stagger on a screen's first visit in a session. Finder rows slide to their new
+  places when the ranking changes, and figures in Finder, Compare and the cost list roll when they change. As the canon
+  requires, nothing animates on the first paint of a page load, nothing loops, and reduced motion leaves only a short fade.
+
 ## Notes for review
 
 Canon gaps (`// canon-gap:` in the code), where the kit has no value and the nearest tokens are used:
@@ -72,9 +87,10 @@ Canon gaps (`// canon-gap:` in the code), where the kit has no value and the nea
 - `src/screens/Scatter.tsx`: the kit has no scatter chart. The value map is drawn with the kit's chart tokens.
 - `src/screens/lists.css`: the model list lowers the kit's minimum name width, so the list fits a 360 px phone.
 
-The 13 `canon-allow` comments that `npm run check` lists are all inside the kit itself (vendor brand colours and scroll-edge
-masks). There are none in the app's code.
+Of the 14 `canon-allow` comments that `npm run check` lists, 13 are inside the kit itself (vendor brand colours and scroll-edge
+masks). The one in app code is the lab colour in `styles.css`, which builds an `oklch()` colour from the lab lightness, chroma
+and hue variables, as the kit's identity colour does.
 
 Choices that differ from the scaffold: there is no sign-in (Model Atlas is a public site), the locale is English, and a model
-list draws named rows with the kit's `Meter` instead of `RankList` or `Bars`, whose two-word label budget is meant for short
+list draws named rows with its own bar (`Bar.tsx`) instead of `RankList` or `Bars`, whose two-word label budget is meant for short
 category names rather than model names.
