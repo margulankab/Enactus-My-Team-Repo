@@ -1,55 +1,80 @@
 # Model Atlas
 
-An AI model intelligence app: 25 current large language models from 11 labs (Anthropic, OpenAI,
-Google, xAI, Meta, Alibaba, DeepSeek, Moonshot AI, Mistral, Z.ai and MiniMax), shown with their
-logos, plus an AI news page.
+An app for comparing current large language models: 25 models from 11 labs (Anthropic, OpenAI, Google, xAI, Meta, Alibaba,
+DeepSeek, Moonshot AI, Mistral, Z.ai and MiniMax), with their logos, sourced figures and an AI news reader.
 
-Open `index.html` in a browser. There's no build step and nothing to install.
+It is built with the **struq-ui** design system ([struqapp/struq-design](https://github.com/struqapp/struq-design), the
+`struq-ui` skill): React 19, Vite and TypeScript, the struq-ui starter kit in `src/kit`, the warm-cream light theme and the
+neutral-grey dark theme, one typeface (Onest) and one easing curve.
 
-## Pages
+## Run it
 
-- **Overview**: an animated neural map (labs are cells, models orbit them as satellite neurons
-  and signals fire between them), headline figures, top picks, the top 10, the latest news and
-  a release timeline.
-- **Leaderboard**: a sortable table with logos, filterable by lab, open weights or text, with
-  checkboxes to add models to the comparison.
-- **Charts**: logo-marker charts that animate between intelligence and price, coding and price,
-  speed and latency, and progress over time, plus a sortable benchmark heatmap.
-- **Compare**: a radar chart and a side-by-side table for up to three models.
-- **Finder**: weight intelligence, coding, agents, speed, price and context (or start from a
-  preset), set limits on price, context and open weights, and get a ranked list with reasons.
-  Includes a monthly cost calculator.
-- **News**: AI news by topic (models, open source, policy, business, products, safety) with
-  search, a source link on every story, links to the models each story mentions, and a list of
-  new models.
+```bash
+npm ci
+```
 
-Every model opens a profile with ranks, benchmarks, prices, typical cost and related news. The
-search box in the header finds any model. Headlines are worked out from the data, so they stay
-correct when the numbers change.
+```bash
+npm run dev
+```
+
+Other scripts:
+
+- `npm run build` writes the static site to `dist/`. It uses relative paths, so it can be served from any folder.
+- `npm run typecheck` runs TypeScript.
+- `npm run check` runs `canon-check`, struq-ui's static gate (no raw colours, gradients, shadows, glass, bold weights, uppercase or small text).
+- `npm run proof` builds, serves and runs the kit's Playwright proof over every route, fixture, width and theme, listed in
+  `proof.routes.json`. The config asks for Google Chrome; on a machine with only Playwright's Chromium, point
+  `launchOptions.executablePath` at it in a local copy of `playwright.config.ts`.
+
+## Screens
+
+| Address | Screen | What it answers |
+|---|---|---|
+| `/` | Overview | Which models lead, and what do they cost? Eight figure tiles, the value map (intelligence against price), the smartest, best-value and fastest models, the latest news, new releases and the best model per lab. |
+| `/models` | Models | Every model in a list with an inspector: filter by weights and lab, search, sort any column, select several. `c` adds to compare, Enter opens the model's page. |
+| `/model?open=<id>` | Model | One model: its figures, benchmarks, news and the lab's other models, with a pager through the list. Esc goes back. |
+| `/compare` | Compare | Up to three models side by side on 14 measures. The best in each row is in strong ink. |
+| `/finder` | Finder | Rank every model by what matters to you (presets or four levels per measure), within price, context and weights limits, with a monthly cost at your volume. |
+| `/news` | News | AI stories in a three-pane reader by topic, each with its sources and links to the models it mentions. |
+| `/settings` | Settings | Theme and density, a CSV export of every model, and the data sources. |
+
+Everywhere: Ctrl+K (Cmd+K) opens the palette (places, every model, every story), `?` lists the shortcuts, and Ctrl+Z undoes
+the last change.
+
+## Code
+
+- `src/domain/`: everything that knows the subject. `data.ts` (the models), `news.ts` (the stories), `logos.ts`, `registry.ts`
+  (every status, topic, figure, section and place, with one glyph and one word each), the stores, columns, actions, finder
+  scoring and the CSV export.
+- `src/screens/`: one file per screen, listed in `screens/index.tsx`.
+- `src/app/`: router, formatter (British English, US dollars), small stores and the search field.
+- `src/kit/`: the struq-ui kit, copied unchanged from the skill. Tokens, components, meanings, motion and the gates.
 
 ## Data
 
-`data.js`, retrieved 22 December 2026:
+`src/domain/data.ts`, retrieved 22 December 2026:
 
-- **Intelligence index, benchmark scores, output speed and time to first token**:
-  [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Each model is shown
-  at its highest-scoring reasoning setting, and speed and latency are measured at that setting,
-  so heavy reasoning settings show long waits before the first answer token.
-- **Release date, context window and list price on the lab's own API**: [models.dev](https://models.dev).
+- **Intelligence index, benchmark scores, output speed and time to first token** come from
+  [Artificial Analysis](https://artificialanalysis.ai/leaderboards/models). Each model is shown at its highest-scoring
+  reasoning setting, and speed and latency are measured at that setting.
+- **Release dates, context windows and list prices on each lab's own API** come from [models.dev](https://models.dev).
 
-`news.js` holds the news stories, each with its date, topic and source link. Stories marked
-`reported` come from secondary roundups and could not be checked against a primary announcement.
+`src/domain/news.ts` gives every story its date, topic and source link. Stories marked `reported` come from secondary roundups.
 
-To refresh the numbers, re-download both sources and regenerate `data.js`, or paste your own
-JSON into **Use your own data** in the footer (saved in your browser only).
+Logos are from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT licence). They are trademarks of their owners and
+are used only to identify each lab and model.
 
-## Files
+## Notes for review
 
-- `index.html`: page structure
-- `style.css`: styles
-- `app.js`: routing, the neural map (canvas), charts (SVG) and all interactions, with no libraries
-- `data.js`: model data
-- `news.js`: news stories
-- `logos.js`: company and model logos from [LobeHub Icons](https://github.com/lobehub/lobe-icons)
-  (MIT licence), embedded as data URIs. The logos are trademarks of their owners and are used
-  only to identify each lab and model.
+Canon gaps (`// canon-gap:` in the code), where the kit has no value and the nearest tokens are used:
+
+- `src/app/fmt.ts`: the kit's money format is euros only; prices here are US dollars.
+- `src/screens/Scatter.tsx`: the kit has no scatter chart. The value map is drawn with the kit's chart tokens.
+- `src/screens/lists.css`: the model list lowers the kit's minimum name width, so the list fits a 360 px phone.
+
+The 13 `canon-allow` comments that `npm run check` lists are all inside the kit itself (vendor brand colours and scroll-edge
+masks). There are none in the app's code.
+
+Choices that differ from the scaffold: there is no sign-in (Model Atlas is a public site), the locale is English, and a model
+list draws named rows with the kit's `Meter` instead of `RankList` or `Bars`, whose two-word label budget is meant for short
+category names rather than model names.
