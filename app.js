@@ -1,8 +1,13 @@
 {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const NS = "http://www.w3.org/2000/svg";
   const KEY = "model-atlas-data-v1";
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Lab colours: validated categorical slots on the black surface; labs without a slot share a neutral grey. */
+  const LAB_COLOR = { Google: "#338ced", Anthropic: "#e76624", OpenAI: "#00a888", xAI: "#d28e05", Alibaba: "#e24d8b", DeepSeek: "#0aac23", Meta: "#9887ef" };
+  const OTHER = "#7d8595";
+  const colorOf = (lab) => LAB_COLOR[lab] || OTHER;
 
   const BENCH = [
     ["gpqa", "GPQA Diamond", "GPQA", "Graduate-level science questions"],
@@ -16,64 +21,143 @@
   const usd = (v) => (v >= 100 ? "$" + Math.round(v).toLocaleString("en-US") : "$" + v.toFixed(2));
   const ctx = (k) => (k >= 1000 ? (k / 1000).toFixed(k % 1000 ? 1 : 0) + "M" : Math.round(k) + "K");
   const pct = (v) => Math.round(v * 100) + "%";
+  const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
+  const maxBy = (a, f) => a.reduce((b, m) => (b == null || f(m) > f(b) ? m : b), null);
+  const minBy = (a, f) => a.reduce((b, m) => (b == null || f(m) < f(b) ? m : b), null);
+  const dotHtml = (lab) => `<i class="dot" style="--c:${colorOf(lab)}"></i>`;
 
   const METRICS = {
-    index: { label: "Intelligence", long: "intelligence index", get: (m) => m.index, fmt: (v) => v.toFixed(0), hi: true },
-    speed: { label: "Speed", long: "output speed", get: (m) => m.speed, fmt: (v) => Math.round(v) + " tok/s", hi: true },
-    blended: { label: "Price", long: "blended price per million tokens", get: (m) => m.blended, fmt: usd, hi: false },
-    ttft: { label: "Latency", long: "time to first token", get: (m) => m.ttft, fmt: (v) => v.toFixed(1) + " s", hi: false },
-    context: { label: "Context", long: "context window", get: (m) => m.context, fmt: (v) => ctx(v) + " tokens", hi: true },
+    index: { label: "Intelligence", long: "intelligence index", get: (m) => m.index, fmt: (v) => v.toFixed(0), hi: true, verb: "scores highest" },
+    speed: { label: "Speed", long: "output speed", get: (m) => m.speed, fmt: (v) => Math.round(v) + " tok/s", hi: true, verb: "is the fastest" },
+    blended: { label: "Price", long: "blended price per million tokens", get: (m) => m.blended, fmt: usd, hi: false, verb: "is the cheapest" },
+    ttft: { label: "Latency", long: "time to first token", get: (m) => m.ttft, fmt: (v) => v.toFixed(1) + " s", hi: false, verb: "answers soonest" },
+    context: { label: "Context", long: "context window", get: (m) => m.context, fmt: (v) => ctx(v), hi: true, verb: "holds the most context" },
   };
 
-  const state = { lab: null, open: false, q: "", metric: "index", heat: "index", heatDir: -1, reg: "index", regDir: -1, a: null, b: null, tokens: 100, share: 75 };
+  const state = { lab: "", open: false, q: "", metric: "index", heat: "index", heatDir: -1, reg: "index", regDir: -1, a: null, b: null, tokens: 100, share: 75, step: 0 };
 
+  const toT = (s) => { const [y, mo] = String(s || "2025-01").split("-").map(Number); return y + ((mo || 1) - 1) / 12; };
   const norm = (list) => list.map((m) => ({ ...m, bench: m.bench || {}, blended: (3 * m.pin + m.pout) / 4, t: toT(m.released) }));
-  function toT(s) {
-    const [y, mo] = String(s || "2025-01").split("-").map(Number);
-    return y + ((mo || 1) - 1) / 12;
-  }
   function loadSaved() {
-    try {
-      const s = localStorage.getItem(KEY);
-      if (s) { const d = JSON.parse(s); if (Array.isArray(d) && d.length) return d; }
-    } catch (e) { /* storage unavailable */ }
+    try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (Array.isArray(d) && d.length) return d; } } catch (e) { /* storage unavailable */ }
     return null;
   }
   let ALL = norm(loadSaved() || window.MODELS);
-
   const shown = () => {
     const q = state.q.trim().toLowerCase();
     return ALL.filter((m) => (!state.open || m.open) && (!q || (m.name + " " + m.lab).toLowerCase().includes(q)));
   };
-  const isHi = (m) => state.lab === m.lab;
-  const median = (a) => { const s = [...a].sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
-  const maxBy = (a, f) => a.reduce((b, m) => (b == null || f(m) > f(b) ? m : b), null);
-  const minBy = (a, f) => a.reduce((b, m) => (b == null || f(m) < f(b) ? m : b), null);
+  const isHi = (m) => !!state.lab && m.lab === state.lab;
+  const isDim = (m) => !!state.lab && m.lab !== state.lab;
 
   /* ---------- tooltip ---------- */
   const tip = $("#tip");
   function showTip(html, x, y) {
-    tip.innerHTML = html;
-    tip.hidden = false;
+    tip.innerHTML = html; tip.hidden = false;
     const r = tip.getBoundingClientRect();
-    let left = x + 16, top = y + 16;
-    if (left + r.width > innerWidth - 8) left = x - r.width - 16;
-    if (top + r.height > innerHeight - 8) top = y - r.height - 16;
-    tip.style.left = Math.max(8, left) + "px";
-    tip.style.top = Math.max(8, top) + "px";
+    let left = x + 18, top = y + 18;
+    if (left + r.width > innerWidth - 8) left = x - r.width - 18;
+    if (top + r.height > innerHeight - 8) top = y - r.height - 18;
+    tip.style.left = Math.max(8, left) + "px"; tip.style.top = Math.max(8, top) + "px";
   }
   const hideTip = () => { tip.hidden = true; };
-  function modelTip(m) {
-    return `<b>${esc(m.name)}</b><span>${esc(m.lab)} · ${m.open ? "open weights" : "proprietary"} · ${esc(m.released)}</span>
-      <table><tr><td>Intelligence</td><td>${m.index}</td></tr>
-      <tr><td>Blended price</td><td>${usd(m.blended)}</td></tr>
-      <tr><td>Input / output</td><td>${usd(m.pin)} / ${usd(m.pout)}</td></tr>
-      <tr><td>Speed</td><td>${Math.round(m.speed)} tok/s</td></tr>
-      <tr><td>First token</td><td>${m.ttft.toFixed(1)} s</td></tr>
-      <tr><td>Context</td><td>${ctx(m.context)}</td></tr></table>`;
+  const modelTip = (m) => `<b>${dotHtml(m.lab)}${esc(m.name)}</b><span>${esc(m.lab)}, ${m.open ? "open weights" : "proprietary"}, ${esc(m.released)}</span>
+    <table><tr><td>Intelligence</td><td>${m.index}</td></tr><tr><td>Blended price</td><td>${usd(m.blended)}</td></tr>
+    <tr><td>Input / output</td><td>${usd(m.pin)} / ${usd(m.pout)}</td></tr><tr><td>Speed</td><td>${Math.round(m.speed)} tok/s</td></tr>
+    <tr><td>First token</td><td>${m.ttft.toFixed(1)} s</td></tr><tr><td>Context</td><td>${ctx(m.context)}</td></tr></table>`;
+
+  /* ---------- nav & dock ---------- */
+  const nav = $("#nav"), dock = $("#dock");
+  const onScroll = () => {
+    nav.classList.toggle("solid", scrollY > 30);
+    dock.classList.toggle("show", scrollY > innerHeight * 0.6);
+    hideTip();
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+
+  /* ---------- hero ---------- */
+  function heroStats() {
+    const d = ALL;
+    const lead = maxBy(d, (m) => m.index), fast = maxBy(d, (m) => m.speed), big = maxBy(d, (m) => m.context);
+    const spread = maxBy(d, (m) => m.blended).blended / minBy(d, (m) => m.blended).blended;
+    $("#n-models").textContent = d.length;
+    $("#n-labs").textContent = new Set(d.map((m) => m.lab)).size;
+    const stat = (v, suffix, label, sub) => `<div><dd data-count="${v}" data-suffix="${esc(suffix)}">${v}${esc(suffix)}</dd><dt>${esc(label)}<small>${esc(sub)}</small></dt></div>`;
+    $("#stats").innerHTML =
+      stat(lead.index, "", "Top intelligence score", lead.name) +
+      stat(Math.round(spread), "×", "Price gap, top to bottom", "blended cost per token") +
+      stat(Math.round(fast.speed), "", "Fastest, tokens a second", fast.name) +
+      stat(big.context >= 1000 ? big.context / 1000 : big.context, big.context >= 1000 ? "M" : "K", "Largest context, tokens", big.name);
+    if (reduce) return;
+    document.querySelectorAll("[data-count]").forEach((el, i) => {
+      const end = +el.dataset.count, suf = el.dataset.suffix, t0 = performance.now() + 300 + i * 120;
+      const tick = (now) => {
+        const k = Math.max(0, Math.min(1, (now - t0) / 1400)), e = 1 - (1 - k) ** 4;
+        el.textContent = (end % 1 ? (end * e).toFixed(1) : Math.round(end * e)) + suf;
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      el.textContent = "0" + suf;
+      requestAnimationFrame(tick);
+    });
   }
 
-  /* ---------- scales & ticks ---------- */
+  // Star field: every model is a glowing star, sized by intelligence, coloured by lab; near stars link up.
+  function stars() {
+    const cv = $("#stars"), g = cv.getContext("2d");
+    let W = 0, H = 0, dpr = 1, P = [], mouse = { x: -9999, y: -9999 }, run = true, raf = 0;
+    const seed = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    function size() {
+      dpr = Math.min(2, devicePixelRatio || 1);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const max = Math.max(...ALL.map((m) => m.index));
+      P = ALL.map((m, i) => ({
+        x: (0.35 + seed(i + 1) * 0.65) * W, y: seed(i + 7) * H,
+        vx: (seed(i + 3) - 0.5) * 0.25, vy: (seed(i + 5) - 0.5) * 0.25,
+        r: 1.5 + (m.index / max) ** 2 * 5, c: colorOf(m.lab),
+      }));
+      for (let i = 0; i < 60; i++) P.push({ x: seed(i + 40) * W, y: seed(i + 90) * H, vx: (seed(i + 11) - 0.5) * 0.15, vy: (seed(i + 13) - 0.5) * 0.15, r: 0.8, c: "#ffffff", dust: true });
+    }
+    function frame() {
+      g.clearRect(0, 0, W, H);
+      for (const p of P) {
+        if (!reduce) { p.x += p.vx; p.y += p.vy; }
+        if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20; if (p.y < -20) p.y = H + 20; if (p.y > H + 20) p.y = -20;
+        const dx = mouse.x - p.x, dy = mouse.y - p.y, d = Math.hypot(dx, dy);
+        if (d < 160 && !p.dust && !reduce) { p.x += dx * 0.004; p.y += dy * 0.004; }
+      }
+      g.lineWidth = 1;
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const a = P[i], b = P[j]; if (a.dust && b.dust) continue;
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 130) { g.strokeStyle = `rgba(255,255,255,${(1 - d / 130) * 0.12})`; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+      }
+      for (const p of P) {
+        if (!p.dust) {
+          const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
+          gr.addColorStop(0, p.c + "aa"); gr.addColorStop(1, p.c + "00");
+          g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 6, 0, 7); g.fill();
+        }
+        g.fillStyle = p.dust ? "rgba(255,255,255,.35)" : p.c;
+        g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+      }
+      if (run && !reduce) raf = requestAnimationFrame(frame);
+    }
+    size(); frame();
+    new ResizeObserver(() => { size(); if (reduce || !run) frame(); }).observe(cv);
+    cv.parentElement.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top }; });
+    cv.parentElement.addEventListener("pointerleave", () => { mouse = { x: -9999, y: -9999 }; });
+    new IntersectionObserver(([en]) => { const was = run; run = en.isIntersecting; if (run && !was && !reduce) raf = requestAnimationFrame(frame); else if (!run) cancelAnimationFrame(raf); }).observe(cv);
+  }
+
+  /* ---------- marquee ---------- */
+  function ticker() {
+    const items = [...ALL].sort((a, b) => b.index - a.index)
+      .map((m) => `<span class="tk"><i class="dot" style="--c:${colorOf(m.lab)}"></i>${esc(m.name)} <b>${m.index}</b></span>`).join("");
+    $("#ticker").innerHTML = items + `<span style="display:contents" aria-hidden="true" class="dup">${items}</span>`;
+  }
+
+  /* ---------- scales, ticks, labels ---------- */
   const lin = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
   const logS = (d0, d1, r0, r1) => (v) => r0 + ((Math.log10(v) - Math.log10(d0)) / (Math.log10(d1) - Math.log10(d0) || 1)) * (r1 - r0);
   function niceTicks(lo, hi, n = 5) {
@@ -83,32 +167,28 @@
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
     return out;
   }
+  // ticks from zero that always reach past the largest value
+  const yTicks = (max) => { const t = niceTicks(0, max * 1.05, 5); const st = t[1] - t[0] || 1; while (t[t.length - 1] < max * 1.02) t.push(+(t[t.length - 1] + st).toFixed(6)); return t; };
   const LOGT = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
-
-  /* ---------- text measuring & label placement ---------- */
   const mctx = document.createElement("canvas").getContext("2d");
-  const tw = (s, bold) => { mctx.font = `${bold ? 700 : 500} 13px Literata, Georgia, serif`; return mctx.measureText(s).width; };
+  const tw = (s, bold) => { mctx.font = `${bold ? 700 : 500} 12.5px "Instrument Sans", system-ui, sans-serif`; return mctx.measureText(s).width; };
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-
-  // Greedy placement: try spots around each point, nearest first; draw a leader line when the label sits away from its dot.
   function placeLabels(items, box, obstacles) {
-    const taken = [...obstacles];
-    const out = [];
+    const taken = [...obstacles], out = [];
     const angles = [0, 180, -40, 40, 140, -140, -90, 90, -20, 20, 160, -160];
+    const radii = box.x1 - box.x0 < 520 ? [10, 22, 36] : [10, 22, 36, 54, 76];
     for (const it of items) {
       const w = tw(it.text, it.bold) + 4, h = 16;
       let hit = null;
-      for (const r of box.x1 - box.x0 < 480 ? [9, 20, 34] : [9, 20, 34, 52, 74]) {
+      for (const r0 of radii) {
+        const r = r0 + it.r;
         for (const a of angles) {
           const rad = (a * Math.PI) / 180, dx = Math.cos(rad) * r, dy = Math.sin(rad) * r;
           const ax = it.x + dx, ay = it.y + dy;
-          const x = dx > 3 ? ax : dx < -3 ? ax - w : ax - w / 2;
-          const y = ay - h / 2;
-          const b = { x, y, w, h };
-          if (x < box.x0 || x + w > box.x1 || y < box.y0 || y + h > box.y1) continue;
+          const b = { x: dx > 3 ? ax : dx < -3 ? ax - w : ax - w / 2, y: ay - h / 2, w, h };
+          if (b.x < box.x0 || b.x + w > box.x1 || b.y < box.y0 || b.y + h > box.y1) continue;
           if (taken.some((t) => overlap(b, t))) continue;
-          hit = { b, r, ax, ay };
-          break;
+          hit = { b, r0 }; break;
         }
         if (hit) break;
       }
@@ -116,274 +196,263 @@
       taken.push(hit.b);
       const { b } = hit;
       let lead = "";
-      if (hit.r > 12) {
+      if (hit.r0 > 12) {
         const cx = Math.max(b.x, Math.min(it.x, b.x + b.w)), cy = Math.max(b.y, Math.min(it.y, b.y + b.h));
-        const len = Math.hypot(cx - it.x, cy - it.y);
-        if (len > 14) {
-          const sx = it.x + ((cx - it.x) / len) * 7, sy = it.y + ((cy - it.y) / len) * 7;
-          lead = `<line class="lead" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}"/>`;
-        }
+        const len = Math.hypot(cx - it.x, cy - it.y), s0 = it.r + 3;
+        if (len > s0 + 8) lead = `<line class="lead" x1="${(it.x + ((cx - it.x) / len) * s0).toFixed(1)}" y1="${(it.y + ((cy - it.y) / len) * s0).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}"/>`;
       }
       out.push(`${lead}<text class="lbl${it.bold ? " hi" : ""}" x="${(b.x + 2).toFixed(1)}" y="${(b.y + 12).toFixed(1)}">${esc(it.text)}</text>`);
     }
     return out.join("");
   }
 
-  /* ---------- generic scatter ---------- */
-  function scatter(svg, data, c) {
-    const W = svg.clientWidth || 600;
-    const H = Math.round(Math.max(c.minH || 320, Math.min(c.maxH || 580, W * (c.ratio || 0.66))));
-    const m = { t: 18, r: 18, b: 50, l: 50 };
+  /* ---------- the map: one chart, four layouts ---------- */
+  const svg = $("#map-svg");
+  const MAP = { cur: new Map(), raf: 0, built: false };
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function buildMap() {
+    svg.innerHTML = `<defs>
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <linearGradient id="zoneG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb02e" stop-opacity=".16"/><stop offset="1" stop-color="#ff3d8b" stop-opacity=".02"/></linearGradient>
+        <linearGradient id="fpG" x1="0" x2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#00d4ff"/></linearGradient>
+        <linearGradient id="foG" x1="0" x2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient>
+      </defs><g class="axes"></g><g class="extra"></g>
+      <g class="dots" filter="url(#glow)">${ALL.map((m, i) => `<circle class="mdot" data-i="${i}" r="0" fill="${colorOf(m.lab)}" style="animation-delay:${(-i * 0.37).toFixed(2)}s"/>`).join("")}</g>
+      <g class="labels"></g><g class="hits">${ALL.map((m, i) => `<circle class="hit" tabindex="0" role="img" aria-label="${esc(m.name)}" data-i="${i}" r="0"/>`).join("")}</g>`;
+    MAP.cur = new Map(); MAP.built = true;
+  }
+
+  function frontierSteps(list) {
+    const s = [...list].sort((a, b) => a.t - b.t || b.index - a.index), out = []; let best = -1;
+    for (const m of s) if (m.index > best) { best = m.index; out.push(m); }
+    return out;
+  }
+
+  function layout(step) {
+    const W = svg.clientWidth || 800, H = svg.clientHeight || 500;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("height", H);
-    if (!data.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" class="ttl">No models match these filters. Clear the search or the open-weights toggle.</text>`; return; }
-    const xs = data.map(c.x), ys = data.map(c.y);
-    let x0, x1, X, xt;
-    if (c.xlog) {
-      x0 = Math.min(...xs) / 1.5; x1 = Math.max(...xs) * 1.5;
-      X = logS(x0, x1, m.l, W - m.r);
-      xt = LOGT.filter((t) => t >= x0 && t <= x1);
-      if (W < 480) xt = xt.filter((t, i) => i % 2 === 0);
-    } else {
-      x0 = c.x0 ?? 0; x1 = Math.max(...xs) + (Math.max(...xs) - x0) * 0.06;
-      xt = niceTicks(x0, x1, W < 480 ? 4 : 6); x1 = Math.max(x1, xt[xt.length - 1]);
-      X = lin(x0, x1, m.l, W - m.r);
+    const narrow = W < 560;
+    const m = { t: 26, r: narrow ? 14 : 28, b: 44, l: narrow ? 40 : 54 };
+    const vis = new Set(shown());
+    const pos = new Map();
+    let axes = "", extra = "", labelPrio = (d) => d.index, labelCount = 99, obst = [];
+    const data = ALL.filter((d) => vis.has(d));
+    const hide = (i) => { const c = MAP.cur.get(i); pos.set(i, { x: c ? c.x : W / 2, y: c ? c.y : H / 2, r: 0 }); };
+    if (!data.length) {
+      ALL.forEach((_, i) => hide(i));
+      return { pos, axes: `<text class="ttl" x="${W / 2}" y="${H / 2}" text-anchor="middle">No models match. Clear the search or the open-weights filter.</text>`, extra: "", labels: "" };
     }
-    const y0 = c.y0 ?? 0, yt = niceTicks(y0, Math.max(...ys) * 1.06, 5);
-    const y1 = Math.max(yt[yt.length - 1], Math.max(...ys) * 1.06);
-    const Y = lin(y0, y1, H - m.b, m.t);
-    const s = [];
-    // zone
-    if (c.zone) s.push(c.zone(X, Y, { x0, x1, y0, y1, m, W, H }));
-    // grid
-    yt.forEach((v) => s.push(`<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${c.yFmt ? c.yFmt(v) : v}</text>`));
-    xt.forEach((v) => s.push(`<line class="grid" y1="${m.t}" y2="${H - m.b}" x1="${X(v)}" x2="${X(v)}"/><text class="tick" y="${H - m.b + 18}" x="${X(v)}" text-anchor="middle">${c.xFmt(v)}</text>`));
-    s.push(`<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`);
-    s.push(`<text class="ttl" x="${W - m.r}" y="${H - 8}" text-anchor="end">${esc(c.xLabel)}</text>`);
-    s.push(`<text class="ttl" x="${m.l}" y="${m.t - 4}" dy="-2">${esc(c.yLabel)}</text>`);
-    if (c.extra) s.push(c.extra(X, Y, { m, W, H }));
-    // dots: dim first, highlighted on top
-    const pts = data.map((d, i) => ({ d, i, x: X(c.x(d)), y: Y(c.y(d)) }));
-    const order = [...pts].sort((a, b) => (isHi(a.d) - isHi(b.d)) || (c.color ? 0 : 0));
-    order.forEach((p) => {
-      const hi = isHi(p.d);
-      const fill = c.color ? c.color(p.d) : hi ? "var(--car)" : "var(--pru)";
-      const op = state.lab && !hi ? 0.35 : 1;
-      s.push(`<circle class="dot" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${hi ? 6.5 : 5.5}" fill="${fill}" opacity="${op}"/>`);
-    });
-    // labels: highlighted lab first, then by priority
-    const prio = c.prio || ((d) => d.index);
-    const items = [...pts]
-      .sort((a, b) => (isHi(b.d) - isHi(a.d)) || prio(b.d) - prio(a.d))
-      .filter((p) => !state.lab || isHi(p.d) || c.labelAll !== false)
-      .map((p) => ({ x: p.x, y: p.y, text: p.d.name, bold: isHi(p.d) }));
-    const obstacles = pts.map((p) => ({ x: p.x - 7, y: p.y - 7, w: 14, h: 14 })).concat(c.obst ? c.obst(X, Y, { m, W, H }) : []);
-    s.push(placeLabels(items, { x0: m.l + 2, x1: W - 4, y0: 4, y1: H - m.b - 2 }, obstacles));
-    // hit targets
-    pts.forEach((p) => s.push(`<circle class="hit" tabindex="0" role="img" aria-label="${esc(p.d.name)}" data-i="${ALL.indexOf(p.d)}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="13"/>`));
-    svg.innerHTML = s.join("");
-  }
 
-  function bindHover(svg, html) {
-    const on = (e) => {
-      const t = e.target.closest(".hit");
-      if (!t) return hideTip();
-      const mdl = ALL[+t.dataset.i];
-      if (!mdl) return;
-      let x = e.clientX, y = e.clientY;
-      if (e.type === "focusin") { const r = t.getBoundingClientRect(); x = r.right; y = r.top; }
-      showTip(html(mdl), x, y);
+    const axisFrame = (X, Y, xt, yt, xFmt, yFmt, xl, yl) => {
+      let s = "";
+      yt.forEach((v) => { s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tick" x="${m.l - 10}" y="${Y(v) + 4}" text-anchor="end">${yFmt(v)}</text>`; });
+      xt.forEach((v) => { s += `<line class="grid" y1="${m.t}" y2="${H - m.b}" x1="${X(v)}" x2="${X(v)}"/><text class="tick" y="${H - m.b + 18}" x="${X(v)}" text-anchor="middle">${xFmt(v)}</text>`; });
+      return s + `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>
+        <text class="ttl" x="${W - m.r}" y="${H - 6}" text-anchor="end">${esc(xl)}</text><text class="ttl" x="${m.l}" y="${m.t - 10}">${esc(yl)}</text>`;
     };
-    svg.addEventListener("pointermove", on);
-    svg.addEventListener("focusin", on);
-    svg.addEventListener("pointerleave", hideTip);
-    svg.addEventListener("focusout", hideTip);
+
+    if (step === 0) {
+      const cx = W / 2, cy = H / 2 + 6, R = Math.min(W * 0.46, H * 0.44), max = Math.max(...data.map((d) => d.index));
+      const order = [...data].sort((a, b) => b.index - a.index);
+      order.forEach((d, k) => {
+        const a = k * 2.39996 - 1.2, rad = Math.sqrt((k + 0.6) / order.length) * R;
+        pos.set(ALL.indexOf(d), { x: cx + Math.cos(a) * rad * (W > H ? 1.3 : 1), y: cy + Math.sin(a) * rad * 0.92, r: 4 + (d.index / max) ** 2 * (narrow ? 10 : 15) });
+      });
+      extra = [0.35, 0.7, 1.05].map((f) => `<ellipse class="ring" cx="${cx}" cy="${cy}" rx="${R * f * (W > H ? 1.3 : 1)}" ry="${R * f * 0.92}"/>`).join("");
+      labelCount = narrow ? 6 : 12;
+    }
+
+    if (step === 1) {
+      const xs = data.map((d) => d.blended);
+      const x0 = Math.min(...xs) / 1.5, x1 = Math.max(...xs) * 1.5;
+      const X = logS(x0, x1, m.l, W - m.r);
+      let xt = LOGT.filter((t) => t >= x0 && t <= x1); if (narrow) xt = xt.filter((_, i) => i % 2 === 0);
+      const yt = yTicks(Math.max(...data.map((d) => d.index))), y1 = yt[yt.length - 1];
+      const Y = lin(0, y1, H - m.b, m.t);
+      data.forEach((d) => pos.set(ALL.indexOf(d), { x: X(d.blended), y: Y(d.index), r: narrow ? 5 : 6.5 }));
+      axes = axisFrame(X, Y, xt, yt, (v) => "$" + v, (v) => v, "Blended price, US$ per million tokens (log scale)", "Intelligence index");
+      if (data.length > 2) {
+        const zx = X(median(xs)), zy = Y(median(data.map((d) => d.index)));
+        const zt = narrow ? "Smarter, cheaper" : "Smarter and cheaper than the median";
+        extra = `<rect class="zone" x="${m.l}" y="${m.t}" width="${Math.max(0, zx - m.l)}" height="${Math.max(0, zy - m.t)}" rx="10"/><text class="zl" x="${m.l + 12}" y="${m.t + 20}">${zt}</text>`;
+        obst.push({ x: m.l + 8, y: m.t + 6, w: tw(zt, true) + 10, h: 20 });
+      }
+    }
+
+    if (step === 2) {
+      const X = lin(0, Math.max(...data.map((d) => d.ttft)) * 1.06, m.l, W - m.r);
+      const xt = niceTicks(0, Math.max(...data.map((d) => d.ttft)) * 1.06, narrow ? 4 : 6);
+      const yt = yTicks(Math.max(...data.map((d) => d.speed))), y1 = yt[yt.length - 1];
+      const Y = lin(0, y1, H - m.b, m.t);
+      data.forEach((d) => pos.set(ALL.indexOf(d), { x: X(d.ttft), y: Y(d.speed), r: narrow ? 5 : 6.5 }));
+      axes = axisFrame(X, Y, xt, yt, (v) => v + " s", (v) => v, "Seconds to first token", "Output tokens per second");
+      labelPrio = (d) => d.speed;
+    }
+
+    if (step === 3) {
+      const ts = data.map((d) => d.t), t0 = Math.min(...ts) - 0.12, t1 = Math.max(...ts) + 0.2;
+      const X = lin(t0, t1, m.l, W - m.r);
+      const xt = niceTicks(t0, t1, narrow ? 3 : 6).filter((v) => Math.abs(v * 4 - Math.round(v * 4)) < 1e-6);
+      const yt = yTicks(Math.max(...data.map((d) => d.index))), y1 = yt[yt.length - 1];
+      const Y = lin(0, y1, H - m.b, m.t);
+      data.forEach((d) => pos.set(ALL.indexOf(d), { x: X(d.t), y: Y(d.index), r: narrow ? 5 : 6.5 }));
+      axes = axisFrame(X, Y, xt, yt, (v) => { const y = Math.floor(v + 1e-6); return `${months[Math.round((v - y) * 12) % 12]} ${String(y).slice(2)}`; }, (v) => v, "Release date", "Intelligence index");
+      const path = (st) => {
+        if (!st.length) return "";
+        let p = `M${X(st[0].t).toFixed(1)},${Y(st[0].index).toFixed(1)}`;
+        for (let i = 1; i < st.length; i++) p += `H${X(st[i].t).toFixed(1)}V${Y(st[i].index).toFixed(1)}`;
+        return p + `H${X(t1).toFixed(1)}`;
+      };
+      const fp = frontierSteps(data.filter((d) => !d.open)), fo = frontierSteps(data.filter((d) => d.open));
+      extra = `<path class="frontier" pathLength="1" stroke="url(#fpG)" d="${path(fp)}"/><path class="frontier" pathLength="1" stroke="url(#foG)" d="${path(fo)}"/>`;
+      if (fp.length) { const y = Y(fp[fp.length - 1].index) - 10; extra += `<text class="flbl" x="${W - m.r}" y="${y}" text-anchor="end">Best proprietary</text>`; obst.push({ x: W - m.r - 120, y: y - 13, w: 120, h: 18 }); }
+      if (fo.length) { const y = Y(fo[fo.length - 1].index) - 10; extra += `<text class="flbl" x="${W - m.r}" y="${y}" text-anchor="end">Best open weights</text>`; obst.push({ x: W - m.r - 130, y: y - 13, w: 130, h: 18 }); }
+      [fp, fo].forEach((st) => st.forEach((d, i) => {
+        const xa = X(d.t), xb = st[i + 1] ? X(st[i + 1].t) : X(t1), y = Y(d.index);
+        obst.push({ x: xa, y: y - 3, w: xb - xa, h: 6 });
+        if (st[i + 1]) { const y2 = Y(st[i + 1].index); obst.push({ x: xb - 3, y: Math.min(y, y2), w: 6, h: Math.abs(y - y2) }); }
+      }));
+      labelPrio = (d) => (fp.includes(d) || fo.includes(d) ? 100 : 0) + d.index;
+    }
+
+    ALL.forEach((_, i) => { if (!pos.has(i)) hide(i); });
+    const items = data.map((d) => ({ d, ...pos.get(ALL.indexOf(d)) }))
+      .sort((a, b) => (isHi(b.d) - isHi(a.d)) || labelPrio(b.d) - labelPrio(a.d))
+      .filter((p, k) => isHi(p.d) || (!state.lab && k < labelCount))
+      .map((p) => ({ x: p.x, y: p.y, r: p.r, text: p.d.name, bold: isHi(p.d) }));
+    const dotsBox = data.map((d) => { const p = pos.get(ALL.indexOf(d)); return { x: p.x - p.r - 2, y: p.y - p.r - 2, w: 2 * p.r + 4, h: 2 * p.r + 4 }; });
+    const labels = placeLabels(items, { x0: 4, x1: W - 4, y0: 4, y1: H - m.b - 2 }, dotsBox.concat(obst));
+    return { pos, axes, extra, labels };
   }
 
-  /* ---------- Plate I: value ---------- */
-  const zoneText = (W) => (W < 520 ? "Smarter, cheaper" : "Smarter and cheaper than the median");
-  function drawValue() {
-    const data = shown();
-    const mx = median(data.map((d) => d.blended)), my = median(data.map((d) => d.index));
-    scatter($("#sc-value"), data, {
-      x: (d) => d.blended, y: (d) => d.index, xlog: true,
-      xFmt: (v) => "$" + v, yLabel: "Intelligence index", xLabel: "Blended price, US$ per million tokens (log scale)",
-      ratio: 0.7, maxH: 620, minH: 400,
-      obst: (X, Y, g) => (data.length < 3 ? [] : [{ x: g.m.l + 8, y: g.m.t + 4, w: tw(zoneText(g.W)) + 6, h: 18 }]),
-      zone: (X, Y, g) => {
-        if (data.length < 3) return "";
-        const zx = X(mx), zy = Y(my);
-        return `<rect class="zone" x="${g.m.l}" y="${g.m.t}" width="${Math.max(0, zx - g.m.l)}" height="${Math.max(0, zy - g.m.t)}"/>
-          <text class="zl" x="${g.m.l + 10}" y="${g.m.t + 18}">${zoneText(g.W)}</text>`;
-      },
-    });
+  const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+  function goStep(step, animate = true) {
+    if (!MAP.built) buildMap();
+    state.step = step;
+    const L = layout(step);
+    const axG = svg.querySelector(".axes"), exG = svg.querySelector(".extra"), lbG = svg.querySelector(".labels");
+    // restart the fade/draw animations
+    axG.innerHTML = L.axes; exG.innerHTML = L.extra;
+    for (const g of [axG, exG]) { g.style.animation = "none"; void g.getBoundingClientRect(); g.style.animation = ""; }
+    lbG.classList.remove("on");
+    const dots = [...svg.querySelectorAll(".mdot")], hits = [...svg.querySelectorAll(".hit")];
+    const from = new Map(MAP.cur);
+    const W = svg.clientWidth, H = svg.clientHeight;
+    dots.forEach((c, i) => { if (!from.has(i)) from.set(i, { x: W / 2, y: H / 2, r: 0 }); });
+    const dur = animate && !reduce ? 1100 : 0, stag = animate && !reduce ? 18 : 0, t0 = performance.now();
+    cancelAnimationFrame(MAP.raf);
+    const done = () => {
+      lbG.innerHTML = L.labels; lbG.classList.add("on");
+      hits.forEach((h, i) => { const p = L.pos.get(i); h.setAttribute("cx", p.x.toFixed(1)); h.setAttribute("cy", p.y.toFixed(1)); h.setAttribute("r", p.r > 0 ? Math.max(12, p.r + 4) : 0); h.style.display = p.r > 0 ? "" : "none"; });
+    };
+    const frame = (now) => {
+      let all = true;
+      dots.forEach((c, i) => {
+        const a = from.get(i), b = L.pos.get(i);
+        const k = dur ? Math.max(0, Math.min(1, (now - t0 - i * stag) / dur)) : 1;
+        if (k < 1) all = false;
+        const e = ease(k), p = { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e, r: a.r + (b.r - a.r) * e };
+        c.setAttribute("cx", p.x.toFixed(1)); c.setAttribute("cy", p.y.toFixed(1)); c.setAttribute("r", Math.max(0, p.r).toFixed(2));
+        MAP.cur.set(i, p);
+      });
+      if (!all) MAP.raf = requestAnimationFrame(frame); else done();
+    };
+    dots.forEach((c, i) => { c.classList.toggle("float", step === 0); c.style.opacity = isDim(ALL[i]) ? 0.15 : 1; });
+    MAP.raf = requestAnimationFrame(frame);
   }
 
-  function valueText() {
+  function storyText() {
     const d = shown();
-    const h = $("#h-value"), lede = $("#value-lede"), figs = $("#value-figs");
-    if (!d.length) { h.textContent = "No models match these filters"; lede.textContent = ""; figs.innerHTML = ""; return; }
-    const lead = maxBy(d, (m) => m.index);
+    const set = (id, t) => { $(id).textContent = t; };
+    if (!d.length) { ["#s0-h", "#s1-h", "#s2-h", "#s3-h"].forEach((id) => set(id, "No models match these filters")); ["#s0-p", "#s1-p", "#s2-p", "#s3-p"].forEach((id) => set(id, "")); return; }
+    const lead = maxBy(d, (m) => m.index), labs = new Set(d.map((m) => m.lab)).size;
+    set("#s0-h", `${d.length} models, ${labs} labs, one map`);
+    set("#s0-p", `Each glowing dot is a model, coloured by the lab that makes it. Bigger dots score higher on the intelligence index; ${lead.name} is the largest, at ${lead.index}. Keep scrolling and the dots rearrange to answer a new question.`);
     const pool = d.filter((m) => m !== lead && m.index >= lead.index * 0.6);
     const val = maxBy(pool.length ? pool : d, (m) => m.index / m.blended);
-    const fast = maxBy(d, (m) => m.speed);
-    const cheap = minBy(d, (m) => m.blended);
-    if (val && val !== lead) {
-      h.textContent = `${lead.name} leads at ${lead.index}; ${val.name} reaches ${pct(val.index / lead.index)} of that score for ${pct(val.blended / lead.blended)} of the price`;
+    if (val && val !== lead) set("#s1-h", `${val.name} gets ${pct(val.index / lead.index)} of the top score for ${pct(val.blended / lead.blended)} of the price`);
+    else set("#s1-h", `${lead.name} leads with an index of ${lead.index}`);
+    const inZone = d.filter((m) => m.blended < median(d.map((x) => x.blended)) && m.index > median(d.map((x) => x.index)));
+    set("#s1-p", `Price runs on a log scale here, so each gridline is a big jump in cost. ${inZone.length ? `${inZone.length} model${inZone.length > 1 ? "s sit" : " sits"} in the gold corner, smarter and cheaper than the median: ${inZone.slice(0, 4).map((m) => m.name).join(", ")}${inZone.length > 4 ? " and more" : ""}.` : "No model is both smarter and cheaper than the median."}`);
+    const fast = maxBy(d, (m) => m.speed), medS = median(d.map((m) => m.speed)), slow = maxBy(d, (m) => m.ttft);
+    set("#s2-h", `${fast.name} streams ${Math.round(fast.speed)} tokens a second, ${(fast.speed / medS).toFixed(1)} times the median`);
+    set("#s2-p", `Up and to the left is best: quick to start and quick to stream. Reasoning models think before they answer, so they drift right; ${slow.name} waits ${slow.ttft.toFixed(1)} seconds before its first token.`);
+    const fp = frontierSteps(d.filter((m) => !m.open)), fo = frontierSteps(d.filter((m) => m.open));
+    if (fp.length && fo.length) {
+      const bp = fp[fp.length - 1], bo = fo[fo.length - 1], gap = bp.index - bo.index;
+      const caught = fp.find((m) => m.index >= bo.index), lag = caught ? Math.round((bo.t - caught.t) * 12) : 0;
+      set("#s3-h", gap > 0 ? `Open weights trail the frontier by ${gap} points` : "Open weights have caught the frontier");
+      set("#s3-p", `The lines step up whenever a release sets a new best. The top open model, ${bo.name}, scores ${bo.index}; ${bp.name} scores ${bp.index}.${caught && lag > 0 ? ` Proprietary models first reached ${bo.index} with ${caught.name}, about ${lag} months earlier.` : ""}`);
     } else {
-      h.textContent = `${lead.name} leads the atlas with an intelligence index of ${lead.index}`;
+      set("#s3-h", "The frontier over time");
+      set("#s3-p", "Show both proprietary and open-weights models to compare their frontiers.");
     }
-    lede.textContent = `${d.length} models from ${new Set(d.map((m) => m.lab)).size} labs. Price and capability no longer move together: the most expensive model costs ${Math.round(maxBy(d, (m) => m.blended).blended / cheap.blended)} times the cheapest.`;
-    const fig = (t, v, s) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`;
-    figs.innerHTML =
-      fig("Highest index", String(lead.index), lead.name) +
-      fig("Best score per dollar", val.name, `index ${val.index} for ${usd(val.blended)}`) +
-      fig("Fastest output", Math.round(fast.speed) + " tok/s", fast.name) +
-      fig("Lowest price", usd(cheap.blended), cheap.name);
   }
 
-  /* ---------- Plate II: ranking ---------- */
-  function drawRanking() {
+  function legend() {
+    const labs = [...new Set(ALL.map((m) => m.lab))].sort((a, b) => (LAB_COLOR[b] ? 1 : 0) - (LAB_COLOR[a] ? 1 : 0));
+    if (state.lab && !labs.includes(state.lab)) state.lab = "";
+    const el = $("#legend");
+    el.classList.toggle("has-pick", !!state.lab);
+    el.innerHTML = labs.map((l) => `<button type="button" data-lab="${esc(l)}" aria-pressed="${state.lab === l}" style="--c:${colorOf(l)}">${dotHtml(l)}${esc(l)}</button>`).join("");
+    $("#lab").innerHTML = `<option value="">All labs</option>` + labs.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join("");
+    $("#lab").value = state.lab;
+  }
+
+  /* ---------- leaderboard ---------- */
+  let lbSeen = false;
+  function leaderboard(animate) {
     const M = METRICS[state.metric];
     const d = [...shown()].sort((a, b) => (M.hi ? M.get(b) - M.get(a) : M.get(a) - M.get(b)));
     const max = Math.max(...d.map(M.get), 0) || 1;
-    $("#bars").innerHTML = d.length
-      ? d.map((m, i) => `<div class="brow${isHi(m) ? " hi" : ""}${state.lab && !isHi(m) ? " dim" : ""}" data-i="${ALL.indexOf(m)}">
-          <div class="nm"><span class="rank">${i + 1}</span>${esc(m.name)}<small>${esc(m.lab)}${m.open ? ", open weights" : ""}</small></div>
-          <div class="tr"><div class="b" style="width:calc((100% - 5.5rem) * ${(M.get(m) / max).toFixed(4)})"></div><span class="v">${M.fmt(M.get(m))}</span></div></div>`).join("")
-      : `<p>No models match these filters.</p>`;
-    $("#metric").querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", b.dataset.k === state.metric));
-    if (!d.length) { $("#h-ranking").textContent = "Ranking"; $("#rank-lede").textContent = ""; return; }
+    const lb = $("#lb");
+    lb.classList.remove("in");
+    lb.innerHTML = d.length ? d.map((m, i) => `<div class="lb-row${isDim(m) ? " dim" : ""}" data-i="${ALL.indexOf(m)}" style="--c:${colorOf(m.lab)};--w:${(M.get(m) / max).toFixed(4)};--d:${i}">
+        <span class="lb-rank">${String(i + 1).padStart(2, "0")}</span>
+        <span class="lb-name">${dotHtml(m.lab)}<span>${esc(m.name)}<small>${esc(m.lab)}${m.open ? ", open weights" : ""}</small></span></span>
+        <span class="lb-track"><i class="lb-bar"></i></span>
+        <span class="lb-val">${M.fmt(M.get(m))}</span></div>`).join("") : `<p class="lede">No models match these filters.</p>`;
+    if (lbSeen) { if (animate) void lb.offsetWidth; lb.classList.add("in"); }
+    $("#metric").querySelectorAll("button").forEach((b) => { const on = b.dataset.k === state.metric; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    if (!d.length) { $("#h-lb").textContent = "Leaderboard"; $("#lb-p").textContent = ""; return; }
     const top = d[0], second = d[1];
-    const verb = { index: "scores highest", speed: "is fastest", blended: "is cheapest", ttft: "answers soonest", context: "remembers the most" }[state.metric];
-    $("#h-ranking").textContent = `${top.name} ${verb}`;
-    let gap = "";
-    if (second) {
-      const a = M.get(top), b = M.get(second);
-      gap = M.hi ? `${M.fmt(a)}, ahead of ${second.name} at ${M.fmt(b)}.` : `${M.fmt(a)}, against ${M.fmt(b)} for ${second.name}.`;
-    }
-    $("#rank-lede").textContent = `Ranked by ${M.long}. ${top.name}: ${gap}`;
+    $("#h-lb").textContent = `${top.name} ${M.verb}`;
+    $("#lb-p").textContent = `Ranked by ${M.long}: ${M.fmt(M.get(top))}${second ? `, ${M.hi ? "ahead of" : "against"} ${M.fmt(M.get(second))} for ${second.name}` : ""}.`;
   }
 
-  /* ---------- Plate III: speed ---------- */
-  function drawSpeed() {
+  /* ---------- benchmarks ---------- */
+  function benchmarks() {
     const d = shown();
-    scatter($("#sc-speed"), d, {
-      x: (m) => m.ttft, y: (m) => m.speed, x0: 0,
-      xFmt: (v) => v + " s", yLabel: "Output tokens per second", xLabel: "Seconds to first token",
-      prio: (m) => m.speed, ratio: 0.6, maxH: 520,
+    const cards = BENCH.map(([k, full, , desc]) => {
+      const top = [...d].filter((m) => m.bench[k] != null).sort((a, b) => b.bench[k] - a.bench[k]).slice(0, 5);
+      return `<article class="bc"><h3>${esc(full)}</h3><p>${esc(desc)}</p><ol>${top.map((m) => `<li><span>${dotHtml(m.lab)} ${esc(m.name)}</span><span>${m.bench[k]}%</span><i style="--w:${(m.bench[k] / 100).toFixed(3)};--c:${colorOf(m.lab)}"></i></li>`).join("")}</ol></article>`;
     });
-    if (!d.length) { $("#h-speed").textContent = "Speed against latency"; return; }
-    const f = maxBy(d, (m) => m.speed), med = median(d.map((m) => m.speed));
-    $("#h-speed").textContent = `${f.name} streams ${Math.round(f.speed)} tokens a second, ${(f.speed / med).toFixed(1)} times the median`;
-  }
-
-  /* ---------- Plate IV: benchmarks ---------- */
-  function drawHeat() {
-    const d = shown();
+    $("#bench-cards").innerHTML = cards.join("");
     const cols = [["index", "Intelligence index", "Index"], ...BENCH];
     const get = (m, k) => (k === "index" ? m.index : m.bench[k]);
     const rows = [...d].sort((a, b) => ((get(a, state.heat) ?? -1) - (get(b, state.heat) ?? -1)) * state.heatDir);
     const range = {};
     cols.forEach(([k]) => { const v = d.map((m) => get(m, k)).filter((x) => x != null); range[k] = [Math.min(...v), Math.max(...v)]; });
     const cell = (m, k) => {
-      const v = get(m, k);
-      if (v == null) return `<td>–</td>`;
-      const [lo, hi] = range[k], t = hi > lo ? (v - lo) / (hi - lo) : 1;
-      const p = Math.round(8 + t * 82);
-      return `<td style="background:color-mix(in oklab, var(--pru) ${p}%, var(--bg));color:${p > 52 ? "#fff" : "var(--ink)"}">${v}</td>`;
+      const v = get(m, k); if (v == null) return `<td>–</td>`;
+      const [lo, hi] = range[k], t = hi > lo ? (v - lo) / (hi - lo) : 1, p = Math.round(6 + t * 84);
+      return `<td style="background:color-mix(in oklab, #8b6cff ${p}%, #0d0d14);color:${p > 48 ? "#fff" : "var(--ink2)"}">${v}</td>`;
     };
-    $("#heat").innerHTML = `<thead><tr><th scope="col"><span class="vh">Model</span></th>${cols.map(([k, full, short]) =>
-      `<th scope="col"><button type="button" data-k="${k}" title="${esc(full)}"${state.heat === k ? ` aria-sort="${state.heatDir < 0 ? "descending" : "ascending"}"` : ""}>${esc(short)}${state.heat === k ? (state.heatDir < 0 ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead>
-      <tbody>${rows.map((m) => `<tr class="${isHi(m) ? "hi" : ""}"><th scope="row">${esc(m.name)}</th>${cols.map(([k]) => cell(m, k)).join("")}</tr>`).join("")}</tbody>`;
-    if (!d.length) { $("#h-bench").textContent = "Benchmark scores"; return; }
+    $("#heat").innerHTML = `<thead><tr><th scope="col"><span class="vh">Model</span></th>${cols.map(([k, full, short]) => `<th scope="col"><button type="button" data-k="${k}" title="${esc(full)}"${state.heat === k ? ` aria-sort="${state.heatDir < 0 ? "descending" : "ascending"}"` : ""}>${esc(short)}${state.heat === k ? (state.heatDir < 0 ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead>
+      <tbody>${rows.map((m) => `<tr class="${isDim(m) ? "dim" : ""}"><th scope="row">${dotHtml(m.lab)}${esc(m.name)}</th>${cols.map(([k]) => cell(m, k)).join("")}</tr>`).join("")}</tbody>`;
+    if (!d.length) { $("#h-bench").textContent = "Benchmarks"; return; }
     const meds = BENCH.map(([k, full]) => ({ k, full, med: median(d.map((m) => m.bench[k]).filter((x) => x != null)) }));
-    const hard = minBy(meds, (x) => x.med);
-    const best = maxBy(d, (m) => m.bench[hard.k] ?? -1);
-    $("#h-bench").textContent = `${hard.full} is the hardest test: the best model, ${best.name}, scores ${best.bench[hard.k]}%`;
-    $("#bench-key").innerHTML = BENCH.map(([, full, short, desc]) => `<div><dt>${esc(short)}</dt><dd>${esc(desc)}${short !== full ? ` (${esc(full)})` : ""}</dd></div>`).join("");
+    const hard = minBy(meds, (x) => x.med), best = maxBy(d, (m) => m.bench[hard.k] ?? -1);
+    $("#h-bench").textContent = `${hard.full} is still the hardest test: the best model scores ${best.bench[hard.k]}%`;
   }
 
-  /* ---------- Plate V: frontier ---------- */
-  function frontierLine(list) {
-    const s = [...list].sort((a, b) => a.t - b.t || b.index - a.index);
-    const steps = [];
-    let best = -1;
-    for (const m of s) if (m.index > best) { best = m.index; steps.push(m); }
-    return steps;
-  }
-  function drawFrontier() {
-    const d = shown();
-    const prop = d.filter((m) => !m.open), open = d.filter((m) => m.open);
-    const fp = frontierLine(prop), fo = frontierLine(open);
-    const tMax = Math.max(...d.map((m) => m.t), 2026) + 1 / 12;
-    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const svg = $("#sc-frontier");
-    scatter(svg, d, {
-      x: (m) => m.t, y: (m) => m.index, x0: Math.floor(Math.min(...d.map((m) => m.t), tMax) * 4) / 4 - 0.1,
-      xFmt: (v) => { const y = Math.floor(v + 1e-6), mo = Math.round((v - y) * 12); return `${months[mo % 12]} ${String(y).slice(2)}`; },
-      yLabel: "Intelligence index", xLabel: "Release date",
-      color: (m) => (m.open ? "var(--car)" : "var(--pru)"),
-      prio: (m) => (fp.includes(m) || fo.includes(m) ? 100 + m.index : m.index),
-      ratio: 0.56, maxH: 500,
-      obst: (X, Y, g) => {
-        const boxes = [];
-        for (const steps of [fp, fo]) steps.forEach((m, i) => {
-          const xa = X(m.t), xb = Math.min(X(steps[i + 1] ? steps[i + 1].t : tMax), g.W - g.m.r), y = Y(m.index);
-          boxes.push({ x: xa, y: y - 3, w: Math.max(0, xb - xa), h: 6 });
-          if (steps[i + 1]) { const y2 = Y(steps[i + 1].index); boxes.push({ x: xb - 3, y: Math.min(y, y2), w: 6, h: Math.abs(y - y2) }); }
-        });
-        return boxes;
-      },
-      extra: (X, Y, g) => {
-        const path = (steps, end) => {
-          if (!steps.length) return "";
-          let p = `M${X(steps[0].t)},${Y(steps[0].index)}`;
-          for (let i = 1; i < steps.length; i++) p += `H${X(steps[i].t)}V${Y(steps[i].index)}`;
-          p += `H${Math.min(X(end), g.W - g.m.r)}`;
-          return p;
-        };
-        return `<path class="step" stroke="var(--pru)" d="${path(fp, tMax)}"/><path class="step" stroke="var(--car)" d="${path(fo, tMax)}"/>`;
-      },
-    });
-    // the generic scatter colours highlighted labs; frontier keeps group colours, so ticks only
-    const h = $("#h-frontier"), lede = $("#frontier-lede");
-    if (!fp.length || !fo.length) { h.textContent = "The frontier over time"; lede.textContent = "Show both proprietary and open-weights models to compare their frontiers."; return; }
-    const bp = fp[fp.length - 1], bo = fo[fo.length - 1];
-    const gap = bp.index - bo.index;
-    const caught = fp.find((m) => m.index >= bo.index);
-    const lagMonths = caught ? Math.round((bo.t - caught.t) * 12) : null;
-    h.textContent = gap > 0 ? `Open weights trail the frontier by ${gap} points` : `Open weights have caught the frontier`;
-    lede.textContent = `The best open model, ${bo.name}, scores ${bo.index} against ${bp.index} for ${bp.name}.` +
-      (caught && lagMonths > 0 ? ` Proprietary models first reached that level with ${caught.name}, about ${lagMonths} months earlier.` : "");
-  }
-
-  /* ---------- Plate VI: cost ---------- */
-  function drawCost() {
-    const T = Math.max(0, +state.tokens || 0), sh = state.share / 100;
-    const d = shown().map((m) => ({ m, inp: T * sh * m.pin, out: T * (1 - sh) * m.pout })).sort((a, b) => a.inp + a.out - (b.inp + b.out));
-    const max = Math.max(...d.map((x) => x.inp + x.out), 0) || 1;
-    $("#costbars").innerHTML = d.length ? d.map(({ m, inp, out }) => {
-      const wi = (inp / max) * 100, wo = (out / max) * 100;
-      return `<div class="brow${isHi(m) ? " hi" : ""}${state.lab && !isHi(m) ? " dim" : ""}" title="${esc(m.name)}: input ${usd(inp)}, output ${usd(out)}">
-        <div class="nm">${esc(m.name)}<small>${esc(m.lab)}</small></div>
-        <div class="tr"><div style="display:flex;flex:none;width:calc((100% - 5.5rem) * ${((wi + wo) / 100).toFixed(4)})">
-          ${inp > 0 ? `<div class="b${out > 0 ? " flat" : ""}" style="width:${((wi / (wi + wo || 1)) * 100).toFixed(2)}%;flex:none"></div>` : ""}
-          ${out > 0 ? `<div class="b soft" style="flex:1"></div>` : ""}</div>
-        <span class="v">${usd(inp + out)}</span></div></div>`;
-    }).join("") : `<p>No models match these filters.</p>`;
-    $("#share-out").textContent = state.share + "%";
-    if (!d.length) { $("#h-cost").textContent = "Monthly cost"; return; }
-    const lo = d[0], hi = d[d.length - 1];
-    $("#h-cost").textContent = `At ${T.toLocaleString("en-US")}M tokens a month, bills run from ${usd(lo.inp + lo.out)} to ${usd(hi.inp + hi.out)}`;
-  }
-
-  /* ---------- Plate VII: head to head ---------- */
-  const H2H = [
-    ["Intelligence index", (m) => m.index, (v) => v, true],
-    ...BENCH.map(([k, full, short]) => [short, (m) => m.bench[k], (v) => v + "%", true]),
+  /* ---------- versus ---------- */
+  const VS = [
+    ["Intelligence", (m) => m.index, (v) => v, true],
+    ...BENCH.map(([k, , short]) => [short, (m) => m.bench[k], (v) => v + "%", true]),
     ["Output speed", (m) => m.speed, (v) => Math.round(v) + " tok/s", true],
-    ["Context window", (m) => m.context, ctx, true],
+    ["Context", (m) => m.context, ctx, true],
     ["Blended price", (m) => m.blended, usd, false],
     ["First token", (m) => m.ttft, (v) => v.toFixed(1) + " s", false],
   ];
@@ -392,104 +461,129 @@
     $("#pa").innerHTML = opts; $("#pb").innerHTML = opts;
     if (state.a == null || !ALL[state.a]) state.a = ALL.indexOf(maxBy(ALL, (m) => m.index));
     if (state.b == null || !ALL[state.b] || state.b === state.a) {
-      const o = maxBy(ALL.filter((m) => m.open && ALL.indexOf(m) !== state.a), (m) => m.index) || ALL.find((_, i) => i !== state.a);
+      const o = maxBy(ALL.filter((m, i) => m.open && i !== state.a), (m) => m.index) || ALL.find((_, i) => i !== state.a);
       state.b = ALL.indexOf(o);
     }
     $("#pa").value = state.a; $("#pb").value = state.b;
   }
-  function drawH2H() {
-    const A = ALL[state.a], B = ALL[state.b];
-    if (!A || !B) return;
+  function versus() {
+    const A = ALL[state.a], B = ALL[state.b]; if (!A || !B) return;
     let wa = 0, wb = 0, n = 0;
-    const rows = H2H.map(([label, f, fmt, hi]) => {
-      const va = f(A), vb = f(B);
-      const all = ALL.map(f).filter((x) => x != null);
-      const max = Math.max(...all) || 1;
+    const rows = VS.map(([label, f, fmt, hi]) => {
+      const va = f(A), vb = f(B), max = Math.max(...ALL.map(f).filter((x) => x != null)) || 1;
       const w = (v) => (v == null ? 0 : v / max);
       let win = 0;
-      if (va != null && vb != null && va !== vb) { n++; win = (hi ? va > vb : va < vb) ? 1 : 2; win === 1 ? wa++ : wb++; }
-      else if (va != null && vb != null) n++;
-      return `<div class="hrow"><div class="side-a"><div class="b" style="width:calc((100% - 4.5rem) * ${w(va).toFixed(4)})"></div><span class="v${win === 1 ? " win" : ""}">${va == null ? "–" : fmt(va)}</span></div>
+      if (va != null && vb != null) { n++; if (va !== vb) { win = (hi ? va > vb : va < vb) ? 1 : 2; win === 1 ? wa++ : wb++; } }
+      return `<div class="vrow"><div class="vside a"><i class="vb" style="width:calc((100% - 5rem) * ${w(va).toFixed(4)})"></i><span class="vv${win === 1 ? " win" : ""}">${va == null ? "–" : fmt(va)}</span></div>
         <div class="mid">${esc(label)}</div>
-        <div class="side-b"><div class="b" style="width:calc((100% - 4.5rem) * ${w(vb).toFixed(4)})"></div><span class="v${win === 2 ? " win" : ""}">${vb == null ? "–" : fmt(vb)}</span></div></div>`;
+        <div class="vside b"><i class="vb" style="width:calc((100% - 5rem) * ${w(vb).toFixed(4)})"></i><span class="vv${win === 2 ? " win" : ""}">${vb == null ? "–" : fmt(vb)}</span></div></div>`;
     }).join("");
-    $("#h2h").innerHTML = `<div class="hhead"><span>${esc(A.name)}</span><span></span><span>${esc(B.name)}</span></div>${rows}`;
+    $("#vs").innerHTML = `<div class="vhead"><span class="a"><b>${wa}</b>${esc(A.name)}</span><span class="mid">wins</span><span class="b"><b>${wb}</b>${esc(B.name)}</span></div>${rows}`;
     const [w, l, wn, ln] = wa >= wb ? [A, B, wa, wb] : [B, A, wb, wa];
-    $("#h-versus").textContent = A === B ? "Pick two different models" : wn === ln ? `${A.name} and ${B.name} split ${n} measures evenly` : `${w.name} beats ${l.name} on ${wn} of ${n} measures`;
+    $("#h-vs").textContent = A === B ? "Pick two different models" : wn === ln ? `${A.name} and ${B.name} split ${n} measures evenly` : `${w.name} beats ${l.name} on ${wn} of ${n} measures`;
   }
 
-  /* ---------- Plate VIII: register ---------- */
+  /* ---------- cost ---------- */
+  function cost() {
+    const T = Math.max(0, +state.tokens || 0), sh = state.share / 100;
+    const d = shown().map((m) => ({ m, inp: T * sh * m.pin, out: T * (1 - sh) * m.pout })).sort((a, b) => a.inp + a.out - (b.inp + b.out));
+    const max = Math.max(...d.map((x) => x.inp + x.out), 0) || 1;
+    $("#costbars").innerHTML = d.length ? d.map(({ m, inp, out }) => {
+      const tot = inp + out;
+      return `<div class="crow${isDim(m) ? " dim" : ""}" title="${esc(m.name)}: input ${usd(inp)}, output ${usd(out)}"><div class="nm">${dotHtml(m.lab)}${esc(m.name)}</div>
+        <div class="ctr"><div class="cbar" style="--w:${(tot / max).toFixed(4)}">${inp > 0 ? `<i class="ci" style="width:${((inp / (tot || 1)) * 100).toFixed(2)}%"></i>` : ""}${out > 0 ? `<i class="co"></i>` : ""}</div><span class="cval">${usd(tot)}</span></div></div>`;
+    }).join("") : `<p class="lede">No models match these filters.</p>`;
+    $("#share-out").textContent = state.share + "%";
+    if (!d.length) { $("#h-cost").textContent = "Monthly cost"; return; }
+    const lo = d[0], hi = d[d.length - 1];
+    $("#h-cost").textContent = `At ${T.toLocaleString("en-US")}M tokens a month, bills run from ${usd(lo.inp + lo.out)} to ${usd(hi.inp + hi.out)}`;
+  }
+
+  /* ---------- register ---------- */
   const REG = [
-    ["name", "Model", (m) => esc(m.name)],
-    ["lab", "Lab", (m) => esc(m.lab)],
-    ["t", "Released", (m) => esc(m.released)],
-    ["open", "Weights", (m) => `<span class="tag">${m.open ? "Open" : "Closed"}</span>`],
-    ["index", "Index", (m) => m.index],
-    ["pin", "Input $/M", (m) => usd(m.pin)],
-    ["pout", "Output $/M", (m) => usd(m.pout)],
-    ["blended", "Blended $/M", (m) => usd(m.blended)],
-    ["speed", "Tok/s", (m) => Math.round(m.speed)],
-    ["ttft", "First token", (m) => m.ttft.toFixed(1) + " s"],
-    ["context", "Context", (m) => ctx(m.context)],
+    ["name", "Model", (m) => `${dotHtml(m.lab)}${esc(m.name)}`], ["lab", "Lab", (m) => esc(m.lab)], ["t", "Released", (m) => esc(m.released)],
+    ["open", "Weights", (m) => `<span class="tag${m.open ? " open" : ""}">${m.open ? "Open" : "Closed"}</span>`], ["index", "Index", (m) => m.index],
+    ["pin", "Input $/M", (m) => usd(m.pin)], ["pout", "Output $/M", (m) => usd(m.pout)], ["blended", "Blended $/M", (m) => usd(m.blended)],
+    ["speed", "Tok/s", (m) => Math.round(m.speed)], ["ttft", "First token", (m) => m.ttft.toFixed(1) + " s"], ["context", "Context", (m) => ctx(m.context)],
   ];
-  function drawReg() {
+  function register() {
     const k = state.reg, dir = state.regDir;
-    const rows = [...shown()].sort((a, b) => {
-      const x = a[k], y = b[k];
-      return (typeof x === "string" ? x.localeCompare(y) : (x === y ? 0 : x > y ? 1 : -1)) * dir;
-    });
+    const rows = [...shown()].sort((a, b) => { const x = a[k], y = b[k]; return (typeof x === "string" ? x.localeCompare(y) : x === y ? 0 : x > y ? 1 : -1) * dir; });
     $("#reg").innerHTML = `<thead><tr>${REG.map(([key, label]) => `<th scope="col"><button type="button" data-k="${key}"${key === k ? ` aria-sort="${dir < 0 ? "descending" : "ascending"}"` : ""}>${label}${key === k ? (dir < 0 ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead>
-      <tbody>${rows.map((m) => `<tr class="${isHi(m) ? "hi" : ""}">${REG.map(([, , f]) => `<td>${f(m)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+      <tbody>${rows.map((m) => `<tr class="${isDim(m) ? "dim" : ""}">${REG.map(([, , f]) => `<td>${f(m)}</td>`).join("")}</tr>`).join("")}</tbody>`;
   }
 
-  /* ---------- controls ---------- */
-  function drawLabs() {
-    const labs = [...new Set(ALL.map((m) => m.lab))];
-    if (state.lab && !labs.includes(state.lab)) state.lab = null;
-    $("#labs").innerHTML = labs.map((l) => `<button type="button" data-lab="${esc(l)}" aria-pressed="${state.lab === l}">${esc(l)}</button>`).join("");
-  }
-  $("#metric").innerHTML = Object.entries(METRICS).map(([k, M]) => `<button type="button" role="radio" data-k="${k}" aria-checked="${k === state.metric}">${M.label}</button>`).join("");
-
-  const charts = [drawValue, drawSpeed, drawFrontier];
-  function render() {
-    valueText(); drawValue(); drawRanking(); drawSpeed(); drawHeat(); drawFrontier(); drawCost(); drawH2H(); drawReg();
+  /* ---------- render ---------- */
+  function render(animateMap = true) {
+    storyText(); goStep(state.step, animateMap); leaderboard(false); benchmarks(); cost(); versus(); register();
   }
 
-  $("#labs").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    state.lab = state.lab === b.dataset.lab ? null : b.dataset.lab;
-    drawLabs(); render();
-  });
+  /* ---------- events ---------- */
+  const setLab = (l) => { state.lab = l; legend(); render(false); };
+  $("#legend").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLab(state.lab === b.dataset.lab ? "" : b.dataset.lab); });
+  $("#lab").addEventListener("change", (e) => setLab(e.target.value));
   $("#q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   $("#openOnly").addEventListener("change", (e) => { state.open = e.target.checked; render(); });
-  $("#metric").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; state.metric = b.dataset.k; drawRanking(); });
+
+  $("#metric").innerHTML = Object.entries(METRICS).map(([k, M]) => `<button type="button" role="tab" data-k="${k}" aria-selected="${k === state.metric}">${M.label}</button>`).join("");
+  $("#metric").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { state.metric = b.dataset.k; leaderboard(true); } });
   $("#metric").addEventListener("keydown", (e) => {
-    if (!/Arrow(Left|Right|Up|Down)/.test(e.key)) return;
-    const keys = Object.keys(METRICS), i = keys.indexOf(state.metric), d = /Right|Down/.test(e.key) ? 1 : -1;
-    state.metric = keys[(i + d + keys.length) % keys.length]; drawRanking();
-    $(`#metric [data-k="${state.metric}"]`).focus(); e.preventDefault();
+    if (!/Arrow(Left|Right)/.test(e.key)) return;
+    const keys = Object.keys(METRICS), i = keys.indexOf(state.metric);
+    state.metric = keys[(i + (e.key === "ArrowRight" ? 1 : -1) + keys.length) % keys.length];
+    leaderboard(true); $(`#metric [data-k="${state.metric}"]`).focus(); e.preventDefault();
   });
   $("#heat").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (state.heat === b.dataset.k) state.heatDir *= -1; else { state.heat = b.dataset.k; state.heatDir = -1; }
-    drawHeat(); $(`#heat [data-k="${state.heat}"]`).focus();
+    benchmarks(); $(`#heat [data-k="${state.heat}"]`).focus();
   });
   $("#reg").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     const k = b.dataset.k;
     if (state.reg === k) state.regDir *= -1; else { state.reg = k; state.regDir = ["name", "lab", "pin", "pout", "blended", "ttft"].includes(k) ? 1 : -1; }
-    drawReg(); $(`#reg [data-k="${state.reg}"]`).focus();
+    register(); $(`#reg [data-k="${state.reg}"]`).focus();
   });
-  $("#tokens").addEventListener("input", (e) => { state.tokens = e.target.value; drawCost(); });
-  $("#share").addEventListener("input", (e) => { state.share = +e.target.value; drawCost(); });
-  $("#pa").addEventListener("change", (e) => { state.a = +e.target.value; drawH2H(); });
-  $("#pb").addEventListener("change", (e) => { state.b = +e.target.value; drawH2H(); });
-  $("#swap").addEventListener("click", () => { [state.a, state.b] = [state.b, state.a]; $("#pa").value = state.a; $("#pb").value = state.b; drawH2H(); });
+  $("#tokens").addEventListener("input", (e) => { state.tokens = e.target.value; cost(); });
+  $("#share").addEventListener("input", (e) => { state.share = +e.target.value; cost(); });
+  $("#pa").addEventListener("change", (e) => { state.a = +e.target.value; versus(); });
+  $("#pb").addEventListener("change", (e) => { state.b = +e.target.value; versus(); });
+  $("#swap").addEventListener("click", () => { [state.a, state.b] = [state.b, state.a]; $("#pa").value = state.a; $("#pb").value = state.b; versus(); });
 
-  ["#sc-value", "#sc-speed", "#sc-frontier"].forEach((s) => bindHover($(s), modelTip));
-  $("#bars").addEventListener("pointermove", (e) => { const r = e.target.closest(".brow"); if (r && ALL[+r.dataset.i]) showTip(modelTip(ALL[+r.dataset.i]), e.clientX, e.clientY); else hideTip(); });
-  $("#bars").addEventListener("pointerleave", hideTip);
-  addEventListener("scroll", hideTip, { passive: true });
+  // hover: map dots and leaderboard rows
+  const mapHover = (e) => {
+    const t = e.target.closest(".hit"); if (!t) return hideTip();
+    const m = ALL[+t.dataset.i]; if (!m) return;
+    let x = e.clientX, y = e.clientY;
+    if (e.type === "focusin") { const r = t.getBoundingClientRect(); x = r.right; y = r.top; }
+    showTip(modelTip(m), x, y);
+  };
+  svg.addEventListener("pointermove", mapHover); svg.addEventListener("focusin", mapHover);
+  svg.addEventListener("pointerleave", hideTip); svg.addEventListener("focusout", hideTip);
+  $("#lb").addEventListener("pointermove", (e) => { const r = e.target.closest(".lb-row"); if (r && ALL[+r.dataset.i]) showTip(modelTip(ALL[+r.dataset.i]), e.clientX, e.clientY); else hideTip(); });
+  $("#lb").addEventListener("pointerleave", hideTip);
+
+  // border glow that follows the pointer on benchmark cards
+  $("#bench-cards").addEventListener("pointermove", (e) => {
+    const c = e.target.closest(".bc"); if (!c) return;
+    const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px");
+  });
+
+  // scroll steps drive the map
+  const stepEls = [...document.querySelectorAll(".step")];
+  const stepIO = new IntersectionObserver((ents) => {
+    ents.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const s = +en.target.dataset.step;
+      stepEls.forEach((el) => el.classList.toggle("on", el === en.target));
+      if (s !== state.step) goStep(s);
+    });
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  stepEls.forEach((el) => stepIO.observe(el));
+
+  // leaderboard bars grow the first time they come into view
+  const lbIO = new IntersectionObserver(([en]) => { if (en.isIntersecting) { lbSeen = true; $("#lb").classList.add("in"); lbIO.disconnect(); } }, { threshold: 0.15 });
+  lbIO.observe($("#lb"));
 
   /* ---------- data panel ---------- */
   const strip = (list) => list.map(({ blended, t, ...rest }) => rest);
@@ -498,45 +592,43 @@
   function validate(d) {
     if (!Array.isArray(d) || !d.length) throw new Error("Expected a non-empty JSON array of models.");
     d.forEach((m, i) => {
-      const need = ["name", "lab", "index", "pin", "pout", "speed", "ttft", "context"];
-      const miss = need.filter((k) => m[k] == null);
+      const miss = ["name", "lab", "index", "pin", "pout", "speed", "ttft", "context"].filter((k) => m[k] == null);
       if (miss.length) throw new Error(`Model ${i + 1} is missing ${miss.join(", ")}.`);
       ["index", "pin", "pout", "speed", "ttft", "context"].forEach((k) => { if (typeof m[k] !== "number" || !(m[k] > 0)) throw new Error(`Model ${i + 1}: ${k} must be a positive number.`); });
       m.name = String(m.name); m.lab = String(m.lab); m.released = String(m.released || "2026-01"); m.open = !!m.open;
     });
     return d;
   }
+  const reboot = () => { state.a = state.b = null; MAP.built = false; legend(); fillPicks(); heroStats(); ticker(); render(); };
   $("#apply").addEventListener("click", () => {
     try {
       const d = validate(JSON.parse($("#json").value));
-      ALL = norm(d); state.a = state.b = null;
+      ALL = norm(d);
       try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* not saved */ }
-      drawLabs(); fillPicks(); render(); msg(`Applied ${d.length} models.`);
+      reboot(); msg(`Applied ${d.length} models.`);
     } catch (e) { msg("Not applied. " + e.message, true); }
   });
   $("#reset").addEventListener("click", () => {
     try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
-    ALL = norm(window.MODELS); state.a = state.b = null;
-    drawLabs(); fillPicks(); fillJson(); render(); msg("Sample data restored.");
+    ALL = norm(window.MODELS); reboot(); fillJson(); msg("Sample data restored.");
   });
   $("#copy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText($("#json").value); msg("JSON copied."); }
     catch (e) { $("#json").select(); msg("Copy was blocked. The text is selected: press Ctrl+C or Cmd+C.", true); }
   });
-
   addEventListener("claude:export", (e) => e.detail?.setRows?.("#reg", shown().map((m) => ({
     Model: m.name, Lab: m.lab, Released: m.released, Weights: m.open ? "Open" : "Closed", Index: m.index,
     "Input $/M": m.pin, "Output $/M": m.pout, "Tok/s": m.speed, "First token (s)": m.ttft, "Context (K)": m.context,
   }))));
 
-  drawLabs(); fillPicks(); fillJson(); render();
-  const widths = new Map();
-  const ro = new ResizeObserver((entries) => {
-    if (entries.some((en) => Math.round(en.contentRect.width) !== widths.get(en.target))) {
-      entries.forEach((en) => widths.set(en.target, Math.round(en.contentRect.width)));
-      charts.forEach((f) => f());
-    }
-  });
-  ["#sc-value", "#sc-speed", "#sc-frontier"].forEach((s) => ro.observe($(s)));
-  document.fonts?.ready.then(() => charts.forEach((f) => f()));
+  /* ---------- boot ---------- */
+  legend(); fillPicks(); fillJson(); heroStats(); ticker(); stars(); onScroll();
+  storyText(); goStep(0, true); leaderboard(false); benchmarks(); cost(); versus(); register();
+  stepEls[0].classList.add("on");
+  let lastW = svg.clientWidth, lastH = svg.clientHeight;
+  new ResizeObserver(() => {
+    const w = svg.clientWidth, h = svg.clientHeight;
+    if (Math.abs(w - lastW) > 1 || Math.abs(h - lastH) > 40) { lastW = w; lastH = h; goStep(state.step, false); }
+  }).observe(svg);
+  document.fonts?.ready.then(() => goStep(state.step, false));
 }

@@ -1,23 +1,28 @@
 # Model Atlas
 
-A one-page site that compares 26 popular large language models, styled as a set of
-scientific plates: white paper, the Literata serif, prussian blue and carmine ink.
+A one-page, animated site that compares 26 popular large language models. It has a black
+background, glowing colours for each lab, wide Unbounded display type, and motion throughout.
 
 Open `index.html` in a browser. There's no build step and nothing to install.
 
-## Plates
+## What's on the page
 
-1. **Intelligence against price**: a log-scale scatter with labels placed automatically, and the "smarter and cheaper than the median" corner shaded
-2. **Ranking**: sorted bars by intelligence, speed, price, latency or context window
-3. **Speed against latency**: output tokens per second against time to first token
-4. **Benchmark scores**: a sortable heatmap for GPQA, HLE, SWE-bench, AIME, LiveCodeBench and MMLU-Pro
-5. **The frontier over time**: step lines for the best proprietary and open-weights score, with the gap between them
-6. **Monthly cost**: a calculator for token volume and input/output mix
-7. **Head to head**: pick any two models and see them compared on 11 measures
-8. **All models**: a sortable table of every field
+- **Hero**: an animated star field in which every model is a star, sized by intelligence and coloured by lab; the stars drift and follow the cursor. Headline figures count up on load.
+- **Ticker**: a scrolling ribbon of every model and its score.
+- **The map**: one sticky chart that rearranges itself as you scroll through four questions:
+  1. the whole field
+  2. intelligence against price, with the "smarter and cheaper" corner marked
+  3. speed against latency
+  4. the frontier over time, with proprietary and open-weights step lines that draw themselves
+- **Leaderboard**: glowing bars that grow into view, ranked by intelligence, speed, price, latency or context.
+- **Benchmarks**: the top five for each test as cards, plus a sortable heatmap.
+- **Compare**: pick any two models and see who wins on 11 measures.
+- **Cost**: a monthly bill calculator.
+- **All models**: a sortable table, and a panel to paste your own data.
 
-Headlines are worked out from the data, so they stay correct when the numbers change.
-Highlight a lab, search, or show only open-weights models, and every plate updates.
+A floating dock at the bottom of the screen highlights a lab, filters to open weights, or
+searches. Every chart updates. Headlines are worked out from the data, so they stay correct
+when the numbers change. Motion stops when the visitor's system asks for reduced motion.
 
 ## Data
 

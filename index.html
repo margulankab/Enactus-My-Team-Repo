@@ -4,165 +4,127 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model Atlas</title>
-<meta name="claude:search" content="Model Atlas is an interactive comparison of twenty-six popular large language models from Anthropic, OpenAI, Google, xAI, Meta, DeepSeek, Alibaba, Mistral and others. Visitors compare intelligence against price, speed against latency, benchmark scores, the open-weights gap over time, monthly cost and head-to-head matchups. It is styled like a set of scientific plates: white paper, a serif face, prussian blue and carmine ink. Similar to an LLM leaderboard or AI benchmark dashboard.">
+<meta name="claude:search" content="Model Atlas is an animated comparison of twenty-six popular large language models from Anthropic, OpenAI, Google, xAI, Meta, DeepSeek, Alibaba, Mistral and others. Visitors scroll through a chart that rearranges itself to show intelligence against price, speed against latency and the frontier over time, then use a leaderboard, benchmark heatmap, cost calculator and head-to-head comparison. It has a black background with glowing lab colours, wide display type and motion, like an AI leaderboard or benchmark dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;0,7..72,700;1,7..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="mast">
-  <div class="wrap mast-in">
-    <a class="mark" href="#top" aria-label="Model Atlas, back to top">
-      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 21 L12 14 L17 18 L27 8" fill="none" stroke="var(--car)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="8" r="2.6" fill="var(--car)"/></svg>
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="logo" href="#top" aria-label="Model Atlas, back to top">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a2f"/><stop offset=".5" stop-color="#ff3d8b"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><circle cx="16" cy="16" r="14" fill="none" stroke="url(#lg)" stroke-width="2"/><circle cx="11" cy="19" r="2.4" fill="#00d4ff"/><circle cx="17" cy="12" r="3" fill="#ff3d8b"/><circle cx="22" cy="20" r="2" fill="#ffb02e"/></svg>
       <span>Model Atlas</span>
     </a>
-    <nav class="scroll plates-nav" aria-label="Plates">
-      <a href="#value">Value</a>
-      <a href="#ranking">Ranking</a>
-      <a href="#speed">Speed</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#map">Map</a>
+      <a href="#leaderboard">Leaderboard</a>
       <a href="#benchmarks">Benchmarks</a>
-      <a href="#frontier">Frontier</a>
+      <a href="#versus">Compare</a>
       <a href="#cost">Cost</a>
-      <a href="#versus">Head to head</a>
-      <a href="#register">All models</a>
+      <a href="#all">All models</a>
     </nav>
   </div>
 </header>
 
 <main id="top">
-  <div class="wrap filters" role="group" aria-label="Filter and highlight models">
-    <label class="search"><span class="vh">Search models</span>
-      <input id="q" type="search" placeholder="Search a model or lab" autocomplete="off">
-    </label>
-    <label class="toggle"><input id="openOnly" type="checkbox"> <span>Open weights only</span></label>
-    <div class="chips scroll" id="labs" aria-label="Highlight a lab"></div>
-  </div>
-
-  <section class="plate hero wrap" id="value" aria-labelledby="h-value">
-    <div class="side">
-      <p class="pl">Plate I. Intelligence against price</p>
-      <h1 id="h-value">Loading the atlas</h1>
-      <p class="lede" id="value-lede"></p>
-      <dl class="figs" id="value-figs"></dl>
-      <p class="note">Figures are indicative, compiled from public leaderboards in December 2026; they vary by provider and settings. <a href="#data">Use your own data</a>.</p>
+  <section class="hero" aria-labelledby="h-hero">
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <div class="wrap hero-in">
+      <p class="edition">December 2026 edition</p>
+      <h1 id="h-hero" class="shine">Every major AI model, compared</h1>
+      <p class="sub">Intelligence, price, speed and benchmarks for <span id="n-models">26</span> language models from <span id="n-labs">11</span> labs. Scroll, and the chart below rearranges itself to answer a new question at each step.</p>
+      <div class="cta">
+        <a class="btn" href="#map">Explore the map</a>
+        <a class="btn ghost" href="#versus">Compare two models</a>
+      </div>
+      <dl class="stats" id="stats"></dl>
     </div>
-    <figure class="fig">
-      <svg id="sc-value" class="chart" role="img" aria-label="Scatter plot of intelligence index against blended price per million tokens"></svg>
-      <figcaption>Each dot is a model. Price is blended at three input tokens to one output token, on a log scale. The shaded corner holds the models that score above the median for less than the median price.</figcaption>
-    </figure>
   </section>
 
-  <section class="plate wrap" id="ranking" aria-labelledby="h-ranking">
-    <div class="side">
-      <p class="pl">Plate II. Ranking</p>
-      <h2 id="h-ranking"></h2>
-      <p class="lede" id="rank-lede"></p>
-      <div class="seg" role="radiogroup" aria-label="Rank by" id="metric"></div>
+  <div class="marquee" aria-label="Models by intelligence score"><div class="track" id="ticker"></div></div>
+
+  <section class="story" id="map" aria-label="The map: one chart, four questions">
+    <div class="stage">
+      <div class="stage-in">
+        <div class="legend" id="legend" aria-label="Highlight a lab"></div>
+        <svg id="map-svg" role="img" aria-label="Chart of all models that changes as you scroll"></svg>
+      </div>
     </div>
-    <figure class="fig">
-      <div id="bars" class="bars"></div>
-    </figure>
+    <div class="steps">
+      <article class="step" data-step="0"><div class="card"><p class="kick">The field</p><h2 id="s0-h"></h2><p id="s0-p"></p></div></article>
+      <article class="step" data-step="1"><div class="card"><p class="kick">Intelligence against price</p><h2 id="s1-h"></h2><p id="s1-p"></p></div></article>
+      <article class="step" data-step="2"><div class="card"><p class="kick">Speed against latency</p><h2 id="s2-h"></h2><p id="s2-p"></p></div></article>
+      <article class="step" data-step="3"><div class="card"><p class="kick">The frontier over time</p><h2 id="s3-h"></h2><p id="s3-p"></p></div></article>
+    </div>
   </section>
 
-  <section class="plate wrap" id="speed" aria-labelledby="h-speed">
-    <div class="side">
-      <p class="pl">Plate III. Speed against latency</p>
-      <h2 id="h-speed"></h2>
-      <p class="lede">Output speed is how fast text streams once it starts; latency is the wait before the first token. Reasoning models think before they answer, so they sit to the right.</p>
+  <section class="block wrap" id="leaderboard" aria-labelledby="h-lb">
+    <div class="head">
+      <h2 id="h-lb"></h2>
+      <p id="lb-p" class="lede"></p>
+      <div class="tabs" role="tablist" aria-label="Rank by" id="metric"></div>
     </div>
-    <figure class="fig">
-      <svg id="sc-speed" class="chart" role="img" aria-label="Scatter plot of output tokens per second against seconds to first token"></svg>
-      <figcaption>Up and to the left is better: fast to start, fast to stream.</figcaption>
-    </figure>
+    <div class="lb" id="lb"></div>
   </section>
 
-  <section class="plate wrap" id="benchmarks" aria-labelledby="h-bench">
-    <div class="side">
-      <p class="pl">Plate IV. Benchmark scores</p>
+  <section class="block wrap" id="benchmarks" aria-labelledby="h-bench">
+    <div class="head">
       <h2 id="h-bench"></h2>
-      <p class="lede">Darker cells mean a higher score within each column. Select a column heading to sort by it.</p>
-      <dl class="key" id="bench-key"></dl>
+      <p class="lede">Brighter cells mean a higher score within each column. Select a column heading to sort by it.</p>
     </div>
-    <figure class="fig">
-      <div class="scroll"><table class="heat" id="heat"></table></div>
-    </figure>
+    <div class="bench-cards" id="bench-cards"></div>
+    <div class="scroll panel"><table class="heat" id="heat"></table></div>
   </section>
 
-  <section class="plate wrap" id="frontier" aria-labelledby="h-frontier">
-    <div class="side">
-      <p class="pl">Plate V. The frontier over time</p>
-      <h2 id="h-frontier"></h2>
-      <p class="lede" id="frontier-lede"></p>
-      <ul class="legend" aria-label="Legend">
-        <li><i class="sw pru"></i>Proprietary models</li>
-        <li><i class="sw car"></i>Open-weights models</li>
-      </ul>
-    </div>
-    <figure class="fig">
-      <svg id="sc-frontier" class="chart" role="img" aria-label="Intelligence index by release date, with the best proprietary and open-weights score at each point in time"></svg>
-      <figcaption>Lines step up each time a release sets a new best score for its group.</figcaption>
-    </figure>
-  </section>
-
-  <section class="plate wrap" id="cost" aria-labelledby="h-cost">
-    <div class="side">
-      <p class="pl">Plate VI. Monthly cost</p>
-      <h2 id="h-cost"></h2>
-      <div class="calc">
-        <label for="tokens">Tokens a month, in millions</label>
-        <input id="tokens" type="number" min="1" max="100000" step="1" value="100" inputmode="numeric">
-        <label for="share">Share of input tokens: <output id="share-out">75%</output></label>
-        <input id="share" type="range" min="0" max="100" step="5" value="75">
-      </div>
-      <ul class="legend" aria-label="Legend">
-        <li><i class="sw pru"></i>Input tokens</li>
-        <li><i class="sw pru-soft"></i>Output tokens</li>
-      </ul>
-    </div>
-    <figure class="fig">
-      <div id="costbars" class="bars"></div>
-    </figure>
-  </section>
-
-  <section class="plate wrap" id="versus" aria-labelledby="h-versus">
-    <div class="side">
-      <p class="pl">Plate VII. Head to head</p>
-      <h2 id="h-versus"></h2>
-      <div class="picks">
-        <label><i class="sw car"></i><span class="vh">First model</span><select id="pa"></select></label>
-        <button type="button" id="swap" class="ghost" aria-label="Swap models">Swap</button>
-        <label><i class="sw pru"></i><span class="vh">Second model</span><select id="pb"></select></label>
-      </div>
+  <section class="block wrap" id="versus" aria-labelledby="h-vs">
+    <div class="head">
+      <h2 id="h-vs"></h2>
       <p class="lede">Bars are scaled to the best model in the atlas for each measure. For price and latency, shorter is better.</p>
     </div>
-    <figure class="fig">
-      <div id="h2h" class="h2h"></div>
-    </figure>
-  </section>
-
-  <section class="plate wrap wide" id="register" aria-labelledby="h-register">
-    <div class="side">
-      <p class="pl">Plate VIII. All models</p>
-      <h2 id="h-register">Every model in the atlas</h2>
-      <p class="lede">Select a column heading to sort.</p>
+    <div class="vs-picks">
+      <label class="pick a"><span>First model</span><select id="pa"></select></label>
+      <button type="button" class="swap" id="swap" aria-label="Swap the two models"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 7h12l-4-4M17 17H5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <label class="pick b"><span>Second model</span><select id="pb"></select></label>
     </div>
-    <figure class="fig">
-      <div class="scroll"><table class="reg" id="reg"></table></div>
-    </figure>
+    <div class="vs panel" id="vs"></div>
   </section>
 
-  <section class="wrap data" id="data" aria-labelledby="h-data">
-    <details>
-      <summary><h2 id="h-data">Use your own data</h2></summary>
-      <p>Paste a JSON array in the same shape as below. It is kept in this browser only. Fields: <code>name, lab, released (YYYY-MM), open, index, pin, pout, speed, ttft, context, bench {gpqa, hle, swe, aime, lcb, mmlu}</code>.</p>
+  <section class="block wrap" id="cost" aria-labelledby="h-cost">
+    <div class="head">
+      <h2 id="h-cost"></h2>
+      <div class="calc">
+        <label>Tokens a month, in millions
+          <input id="tokens" type="number" min="1" max="100000" step="1" value="100" inputmode="numeric">
+        </label>
+        <label>Share of input tokens: <output id="share-out">75%</output>
+          <input id="share" type="range" min="0" max="100" step="5" value="75">
+        </label>
+        <ul class="keys" aria-label="Legend"><li><i class="k in"></i>Input tokens</li><li><i class="k out"></i>Output tokens</li></ul>
+      </div>
+    </div>
+    <div class="cost panel" id="costbars"></div>
+  </section>
+
+  <section class="block wrap" id="all" aria-labelledby="h-all">
+    <div class="head">
+      <h2 id="h-all">Every model in the atlas</h2>
+      <p class="lede">Select a column heading to sort. Figures are indicative, compiled from public leaderboards in December 2026; they vary by provider and settings.</p>
+    </div>
+    <div class="scroll panel"><table class="reg" id="reg"></table></div>
+
+    <details class="data" id="data">
+      <summary>Use your own data</summary>
+      <p>Paste a JSON array in the same shape as below. It's saved in this browser only. Fields: <code>name, lab, released (YYYY-MM), open, index, pin, pout, speed, ttft, context, bench {gpqa, hle, swe, aime, lcb, mmlu}</code>.</p>
       <label for="json" class="vh">Model data as JSON</label>
       <textarea id="json" spellcheck="false" rows="14"></textarea>
       <div class="row">
-        <button type="button" id="apply">Apply data</button>
-        <button type="button" id="copy" class="ghost">Copy JSON</button>
-        <button type="button" id="reset" class="ghost">Restore sample data</button>
+        <button type="button" class="btn" id="apply">Apply data</button>
+        <button type="button" class="btn ghost" id="copy">Copy JSON</button>
+        <button type="button" class="btn ghost" id="reset">Restore sample data</button>
         <span id="msg" role="status"></span>
       </div>
     </details>
@@ -171,9 +133,18 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p>Model Atlas compares language models on one page. For live measurements see <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, <a href="https://lmarena.ai/">LMArena</a> and each lab's own model cards.</p>
+    <p class="giant" aria-hidden="true">Model Atlas</p>
+    <p>For live measurements see <a href="https://artificialanalysis.ai/">Artificial Analysis</a>, <a href="https://lmarena.ai/">LMArena</a> and each lab's model cards.</p>
   </div>
 </footer>
+
+<div class="dock" id="dock" role="group" aria-label="Filter models">
+  <label class="vh" for="lab">Highlight a lab</label>
+  <select id="lab"></select>
+  <label class="tog"><input id="openOnly" type="checkbox"><span>Open weights</span></label>
+  <label class="vh" for="q">Search models</label>
+  <input id="q" type="search" placeholder="Search" autocomplete="off">
+</div>
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
 
