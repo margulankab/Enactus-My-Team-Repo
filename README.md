@@ -1,28 +1,27 @@
 # Model Atlas
 
-A one-page, animated site that compares 26 popular large language models. It has a black
-background, glowing colours for each lab, wide Unbounded display type, and motion throughout.
+A minimal, one-page comparison of 26 popular large language models. It uses one typeface
+(Geist), monochrome charts with a single blue accent, hairline rules and plenty of space,
+and follows the visitor's light or dark setting.
 
 Open `index.html` in a browser. There's no build step and nothing to install.
 
 ## What's on the page
 
-- **Hero**: an animated star field in which every model is a star, sized by intelligence and coloured by lab; the stars drift and follow the cursor. Headline figures count up on load.
-- **Ticker**: a scrolling ribbon of every model and its score.
+- **Intro**: the headline figures.
 - **The map**: one sticky chart that rearranges itself as you scroll through four questions:
   1. the whole field
-  2. intelligence against price, with the "smarter and cheaper" corner marked
+  2. intelligence against price
   3. speed against latency
-  4. the frontier over time, with proprietary and open-weights step lines that draw themselves
-- **Leaderboard**: glowing bars that grow into view, ranked by intelligence, speed, price, latency or context.
-- **Benchmarks**: the top five for each test as cards, plus a sortable heatmap.
-- **Compare**: pick any two models and see who wins on 11 measures.
+  4. progress over time, comparing proprietary and open-weights models
+- **Rankings**: by intelligence, speed, price, latency or context.
+- **Benchmarks**: a sortable table for GPQA, HLE, SWE-bench, AIME, LiveCodeBench and MMLU-Pro.
+- **Compare**: any two models on 11 measures.
 - **Cost**: a monthly bill calculator.
-- **All models**: a sortable table, and a panel to paste your own data.
+- **All models**: a searchable, sortable table, and a panel to paste your own data.
 
-A floating dock at the bottom of the screen highlights a lab, filters to open weights, or
-searches. Every chart updates. Headlines are worked out from the data, so they stay correct
-when the numbers change. Motion stops when the visitor's system asks for reduced motion.
+The header lets you highlight one lab or show only open-weights models. Headlines are worked
+out from the data, so they stay correct when the numbers change.
 
 ## Data
 
