@@ -17,6 +17,7 @@ import { useRoute } from "../app/router";
 import { LabBars, NamedMeters, type NamedMeter } from "./NamedMeters";
 import { Scatter } from "./Scatter";
 import { Hero } from "../look/Hero";
+import { ModelOrbit } from "../look/ModelOrbit";
 
 export const OVERVIEW_FIXTURES: readonly FixtureId[] = ["normal", "stress", "empty", "loading", "unauthorised", "rejected"];
 
@@ -91,6 +92,7 @@ export function Overview() {
           </>
         }
       />
+      {o ? <ModelOrbit models={o.byIndex.slice(0, 12)} onOpen={open} /> : null}
       <div className="ov-grid">
         <Panel id="field" glyph={glyphOf("place-overview")} title="The field in figures" frame="section" meta={`Artificial Analysis and models.dev, ${longDay(DATA_AS_OF)}`} state={state} result={result} className="ov-full">
           <KpiBand label="The field in figures" layout="tiles" cells={cells} pending={loading} />

@@ -6,9 +6,11 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 import "./look/atlas.css";
+import { wantsIntro } from "./look/Intro";
 
 // One look: the dark violet theme, whatever the system or an old choice says.
 document.documentElement.setAttribute("data-theme", "dark");
+if (wantsIntro()) document.documentElement.dataset.intro = "1";
 try {
   localStorage.setItem("struq-theme", "dark");
 } catch {

@@ -14,6 +14,7 @@ import { domainPaletteItems, useDataset, usePlaces } from "./domain";
 import { registry } from "./domain/registry";
 import { SCREENS } from "./screens";
 import { Backdrop } from "./look/Backdrop";
+import { Intro } from "./look/Intro";
 import { useReveal } from "./look/reveal";
 
 const BRAND = "Model Atlas";
@@ -83,6 +84,7 @@ function Workspace({ path, go }: { path: string; go(to: string): void }) {
       <CommandPalette open={palette} onOpenChange={setPalette} items={items} />
       <HelpSheet open={help} onOpenChange={setHelp} />
       <ConfirmHeavyHost />
+      <Intro />
       <Toaster aboveTabBar={mode === "tabbar"} />
     </>
   );

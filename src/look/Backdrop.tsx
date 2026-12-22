@@ -22,6 +22,7 @@ export function Backdrop() {
   }, []);
   return (
     <div className="bd" ref={ref} aria-hidden="true">
+      <div className="bd-grid" />
       <div className="bd-glow bd-glow-a" />
       <div className="bd-glow bd-glow-b" />
       <div className="bd-glow bd-glow-c" />
