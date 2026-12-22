@@ -2,12 +2,12 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const KEY = "model-atlas-data-v1";
+  const KEY = "model-atlas-data-v2";
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- logos ---------- */
   const LOGOS = window.LOGOS || {};
-  const LAB_LOGO = { Anthropic: "anthropic", OpenAI: "openai", Google: "google", xAI: "xai", Meta: "meta", Alibaba: "alibaba", DeepSeek: "deepseek", Moonshot: "moonshot", Mistral: "mistral", Zhipu: "zhipu", MiniMax: "minimax" };
+  const LAB_LOGO = { Anthropic: "anthropic", OpenAI: "openai", Google: "google", xAI: "xai", Meta: "meta", Alibaba: "alibaba", DeepSeek: "deepseek", Moonshot: "moonshot", Mistral: "mistral", Zhipu: "zhipu", "Z.ai": "zhipu", "Moonshot AI": "moonshot", MiniMax: "minimax" };
   const FAMILY = [[/claude/i, "claude"], [/gpt|^o\d/i, "openai"], [/gemini/i, "gemini"], [/grok/i, "grok"], [/llama|muse/i, "meta"], [/qwen/i, "qwen"], [/deepseek/i, "deepseek"], [/kimi/i, "kimi"], [/mistral|magistral|codestral/i, "mistral"], [/glm/i, "zhipu"], [/minimax/i, "minimax"]];
   const labLogo = (lab) => LOGOS[LAB_LOGO[lab]] || null;
   const modelLogo = (m) => {
@@ -27,26 +27,29 @@
 
   /* ---------- formatting ---------- */
   const usd = (v) => (v >= 100 ? "$" + Math.round(v).toLocaleString("en-US") : "$" + v.toFixed(2));
-  const ctx = (k) => (k >= 1000 ? (k / 1000).toFixed(k % 1000 ? 1 : 0) + "M" : Math.round(k) + "K");
+  const ctx = (k) => (k >= 1000 ? (k / 1000).toFixed(1).replace(/\.0$/, "") + "M" : Math.round(k) + "K");
+  const pv = (v) => (+v).toFixed(1) + "%";
   const pct = (v) => Math.round(v * 100) + "%";
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const relDate = (s) => { const [y, mo] = String(s).split("-").map(Number); return y ? `${MONTHS[(mo || 1) - 1]} ${y}` : s; };
+  const relDate = (s) => { const [y, mo, d] = String(s).split("-").map(Number); return y ? `${d ? d + " " : ""}${MONTHS[(mo || 1) - 1]} ${y}` : s; };
+  const shortDate = (s) => { const [, mo, d] = String(s).split("-").map(Number); return d ? `${d} ${MONTHS[(mo || 1) - 1]}` : relDate(s); };
   const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const median = (a) => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
   const maxBy = (a, f) => a.reduce((b, m) => (b == null || f(m) > f(b) ? m : b), null);
   const minBy = (a, f) => a.reduce((b, m) => (b == null || f(m) < f(b) ? m : b), null);
 
   const BENCH = [
-    ["gpqa", "GPQA Diamond", "GPQA", "Graduate-level science questions"],
-    ["hle", "Humanity's Last Exam", "HLE", "Expert questions across many fields"],
-    ["swe", "SWE-bench Verified", "SWE-bench", "Fixing real GitHub issues"],
-    ["aime", "AIME 2025", "AIME", "Competition mathematics"],
-    ["lcb", "LiveCodeBench", "LiveCode", "Fresh programming problems"],
-    ["mmlu", "MMLU-Pro", "MMLU-Pro", "Broad knowledge and reasoning"],
+    ["hle", "Humanity's Last Exam (Diamond)", "HLE", "Expert-level questions across many fields"],
+    ["term", "Terminal-Bench 4.1", "Terminal", "Agentic tasks in a command-line terminal"],
+    ["fcode", "FrontierCode 2.0", "Code", "Hard programming problems"],
+    ["phys", "FrontierPhysics", "Physics", "Research-level physics problems"],
+    ["omni", "AA-Omniscience accuracy", "Knowledge", "Accuracy on factual knowledge questions"],
+    ["auto", "AutomationBench", "Automation", "Multi-step workflow automation tasks"],
   ];
+  const ASOF = window.DATA_AS_OF || "";
 
   /* ---------- data ---------- */
-  const toT = (s) => { const [y, mo] = String(s || "2025-01").split("-").map(Number); return y + ((mo || 1) - 1) / 12; };
+  const toT = (s) => { const [y, mo, d] = String(s || "2025-01").split("-").map(Number); return y + ((mo || 1) - 1) / 12 + ((d || 1) - 1) / 365; };
   const norm = (list) => list.map((m) => ({ ...m, bench: m.bench || {}, blended: (3 * m.pin + m.pout) / 4, t: toT(m.released), value: m.index / ((3 * m.pin + m.pout) / 4) }));
   function loadSaved() {
     try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (Array.isArray(d) && d.length) return d; } } catch (e) { /* storage unavailable */ }
@@ -58,7 +61,7 @@
   const state = {
     labs: new Set(), open: false, q: "", sort: "index", dir: -1, chart: "value", heat: "index", heatDir: -1,
     cmp: [], tokens: 100, share: 75, size: "index", preset: "balanced",
-    w: { index: 4, swe: 2, aime: 2, speed: 2, price: 3, context: 1 }, fmax: Infinity, fctx: 0, fopen: false,
+    w: { index: 4, fcode: 2, term: 2, speed: 2, price: 3, context: 1 }, fmax: Infinity, fctx: 0, fopen: false,
   };
   const shown = () => ALL.filter((m) => (!state.open || m.open) && (!state.labs.size || state.labs.has(m.lab)));
   const inView = (m) => shown().includes(m);
@@ -66,8 +69,8 @@
   // Normalised 0-1 scores used by the finder and the radar
   const DIMS = [
     { k: "index", label: "Intelligence", get: (m) => m.index, log: false, fmt: (m) => `Intelligence ${m.index}` },
-    { k: "swe", label: "Coding", get: (m) => m.bench.swe, log: false, fmt: (m) => `Coding ${m.bench.swe}%` },
-    { k: "aime", label: "Math", get: (m) => m.bench.aime, log: false, fmt: (m) => `Math ${m.bench.aime}%` },
+    { k: "fcode", label: "Coding", get: (m) => m.bench.fcode, log: false, fmt: (m) => `FrontierCode ${pv(m.bench.fcode)}` },
+    { k: "term", label: "Agents", get: (m) => m.bench.term, log: false, fmt: (m) => `Terminal-Bench ${pv(m.bench.term)}` },
     { k: "speed", label: "Speed", get: (m) => m.speed, log: true, fmt: (m) => `${Math.round(m.speed)} tok/s` },
     { k: "price", label: "Low price", get: (m) => m.blended, log: true, inv: true, fmt: (m) => `${usd(m.blended)} per M` },
     { k: "context", label: "Context", get: (m) => m.context, log: true, fmt: (m) => `${ctx(m.context)} context` },
@@ -102,7 +105,7 @@
   addEventListener("scroll", hideTip, { passive: true });
   const modelTip = (m) => `<div class="tt">${tile(modelLogo(m), m.name, "sm")}${esc(m.name)}</div><span class="ts">${esc(m.lab)}, ${m.open ? "open weights" : "proprietary"}</span>
     <table><tr><td>Intelligence</td><td>${m.index}</td></tr><tr><td>Blended price</td><td>${usd(m.blended)}</td></tr>
-    <tr><td>Speed</td><td>${Math.round(m.speed)} tok/s</td></tr><tr><td>First token</td><td>${m.ttft.toFixed(1)} s</td></tr>
+    <tr><td>Speed</td><td>${Math.round(m.speed)} tok/s</td></tr><tr><td>First answer token</td><td>${m.ttft.toFixed(1)} s</td></tr>
     <tr><td>Context</td><td>${ctx(m.context)}</td></tr></table>`;
 
   /* ======================================================================
@@ -391,33 +394,78 @@
   function picks() {
     const d = ALL, lead = maxBy(d, (m) => m.index);
     const val = maxBy(d.filter((m) => m.index >= lead.index * 0.6), (m) => m.value);
+    const code = maxBy(d, (m) => m.bench.fcode ?? -1), agent = maxBy(d, (m) => m.bench.term ?? -1);
+    const fast = maxBy(d, (m) => m.speed), cheap = minBy(d, (m) => m.blended), quick = minBy(d, (m) => m.ttft);
     const openBest = maxBy(d.filter((m) => m.open), (m) => m.index);
     const items = [
-      ["Smartest", lead, `${lead.index}`, "index"],
-      ["Best value", val, `${Math.round(val.value)}`, "points per $"],
-      ["Best at coding", maxBy(d, (m) => m.bench.swe ?? -1), null, null],
-      ["Fastest", maxBy(d, (m) => m.speed), null, null],
-      ["Cheapest", minBy(d, (m) => m.blended), null, null],
-      ["Longest context", maxBy(d, (m) => m.context), null, null],
-      openBest ? ["Best open weights", openBest, `${openBest.index}`, "index"] : null,
+      ["Smartest", lead, lead.index.toFixed(1), "index"],
+      ["Best value", val, String(Math.round(val.value)), "points per $"],
+      ["Best at coding", code, pv(code.bench.fcode), "FrontierCode"],
+      ["Best agent", agent, pv(agent.bench.term), "Terminal-Bench"],
+      ["Fastest output", fast, String(Math.round(fast.speed)), "tok/s"],
+      ["Quickest answer", quick, quick.ttft.toFixed(1) + " s", "first token"],
+      ["Cheapest", cheap, usd(cheap.blended), "per M tokens"],
+      openBest ? ["Best open weights", openBest, openBest.index.toFixed(1), "index"] : null,
     ].filter(Boolean);
-    items[2][2] = items[2][1].bench.swe + "%"; items[2][3] = "SWE-bench";
-    items[3][2] = String(Math.round(items[3][1].speed)); items[3][3] = "tok/s";
-    items[4][2] = usd(items[4][1].blended); items[4][3] = "per M tokens";
-    items[5][2] = ctx(items[5][1].context); items[5][3] = "tokens";
     $("#picks").innerHTML = items.map(([t, m, v, u]) => `<button type="button" class="pick" data-i="${idx(m)}"><span class="t">${esc(t)}</span><span class="m">${tile(modelLogo(m), m.name)}${esc(m.name)}</span><span class="v">${esc(v)}<small>${esc(u)}</small></span></button>`).join("");
     $("#n-models").textContent = d.length;
     $("#n-labs").textContent = new Set(d.map((m) => m.lab)).size;
   }
 
+  /* ---------- overview ---------- */
+  function overview() {
+    const d = ALL, lead = maxBy(d, (m) => m.index), newest = maxBy(d, (m) => m.t);
+    const spread = maxBy(d, (m) => m.blended).blended / minBy(d, (m) => m.blended).blended;
+    const openBest = maxBy(d.filter((m) => m.open), (m) => m.index);
+    const k = (t, v, s) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`;
+    $("#kpis").innerHTML = k("Models tracked", String(d.length), `from ${new Set(d.map((m) => m.lab)).size} labs`) +
+      k("Top intelligence score", lead.index.toFixed(1), lead.name) +
+      k("Open-weights gap", openBest ? (lead.index - openBest.index).toFixed(1) + " pts" : "–", openBest ? `best open: ${openBest.name}` : "no open model") +
+      k("Price spread", Math.round(spread) + "×", "most vs least expensive") +
+      k("Newest release", shortDate(newest.released), newest.name);
+    const top = [...d].sort((a, b) => b.index - a.index).slice(0, 10), mx = top[0].index;
+    $("#ovtop").innerHTML = top.map((m, i) => `<li><button type="button" data-i="${idx(m)}"><span class="r">${i + 1}</span>${tile(modelLogo(m), m.name, "sm")}<span class="n">${esc(m.name)}<small>${esc(m.lab)}</small></span><span class="b"><i style="--w:${(m.index / mx).toFixed(3)}"></i></span><span class="v">${m.index.toFixed(1)}</span></button></li>`).join("");
+    $("#ovnews").innerHTML = NEWS.slice(0, 5).map((n) => newsCard(n)).join("");
+    $("#rel").innerHTML = releases(d, 12);
+  }
+  function releases(d, n) {
+    return [...d].sort((a, b) => b.t - a.t).slice(0, n).map((m) => `<li><button type="button" data-i="${idx(m)}"><span class="d">${esc(shortDate(m.released))}</span>${tile(modelLogo(m), m.name, "sm")}<span class="n">${esc(m.name)}<small>${esc(m.lab)}, ${usd(m.pin)} / ${usd(m.pout)}</small></span></button></li>`).join("");
+  }
+
+  /* ---------- news ---------- */
+  const NEWS = [...(window.NEWS || [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const TOPICS = ["All", ...new Set(NEWS.map((n) => n.topic))];
+  const nstate = { topic: "All", q: "" };
+  function newsCard(n, lead = false) {
+    const ms = (n.models || []).map((name) => ALL.find((m) => m.name === name)).filter(Boolean);
+    const more = (n.more || []).map(([nm, u]) => `, <a href="${esc(u)}" rel="noopener">${esc(nm)}</a>`).join("");
+    return `<article class="ncard${lead ? " lead" : ""}"><div class="nmeta">${n.lab ? tile(labLogo(n.lab), n.lab, "sm") : ""}<span class="ntopic" data-t="${esc(n.topic)}">${esc(n.topic)}</span><span>${esc(n.when || relDate(n.date))}</span>${n.reported ? '<span class="rep" title="From a secondary roundup">Reported</span>' : ""}</div>
+      <h3>${esc(n.title)}</h3><p>${esc(n.summary)}</p>
+      <div class="nfoot"><span class="nsrc">Source: <a href="${esc(n.url)}" rel="noopener">${esc(n.source)}</a>${more}</span>${ms.length ? `<span class="nmodels">${ms.map((m) => `<button type="button" data-i="${idx(m)}">${tile(modelLogo(m), m.name, "sm")}${esc(m.name)}</button>`).join("")}</span>` : ""}</div></article>`;
+  }
+  function news() {
+    $("#ntopics").innerHTML = TOPICS.map((t) => `<button type="button" class="chip${t === "All" ? " all" : ""}" data-t="${esc(t)}" aria-pressed="${nstate.topic === t}">${esc(t)}${t !== "All" ? ` <span class="muted">${NEWS.filter((n) => n.topic === t).length}</span>` : ""}</button>`).join("");
+    const q = nstate.q.trim().toLowerCase();
+    const list = NEWS.filter((n) => (nstate.topic === "All" || n.topic === nstate.topic) && (!q || (n.title + " " + n.summary + " " + n.source + " " + (n.lab || "") + " " + (n.models || []).join(" ")).toLowerCase().includes(q)));
+    let html = "", last = "";
+    list.forEach((n, i) => {
+      const day = n.when || relDate(n.date);
+      if (day !== last && i > 0) html += `<p class="nday">${esc(day)}</p>`;
+      last = day;
+      html += newsCard(n, i === 0 && nstate.topic === "All" && !q);
+    });
+    $("#nlist").innerHTML = list.length ? html : `<p class="nempty">No stories match. Clear the search or choose another topic.</p>`;
+    $("#nrel").innerHTML = releases(ALL, 10);
+  }
+
   /* ---------- model finder ---------- */
   const PRESETS = {
-    balanced: ["Balanced", { index: 4, swe: 2, aime: 2, speed: 2, price: 3, context: 1 }],
-    coding: ["Coding agent", { index: 3, swe: 5, aime: 1, speed: 2, price: 2, context: 3 }],
-    scale: ["Chatbot at scale", { index: 2, swe: 0, aime: 0, speed: 4, price: 5, context: 1 }],
-    research: ["Hard reasoning", { index: 5, swe: 1, aime: 4, speed: 0, price: 1, context: 2 }],
-    docs: ["Long documents", { index: 3, swe: 0, aime: 0, speed: 1, price: 2, context: 5 }],
-    budget: ["Tight budget", { index: 2, swe: 1, aime: 1, speed: 1, price: 5, context: 0 }],
+    balanced: ["Balanced", { index: 4, fcode: 2, term: 2, speed: 2, price: 3, context: 1 }],
+    coding: ["Coding agent", { index: 3, fcode: 5, term: 5, speed: 2, price: 2, context: 1 }],
+    scale: ["Chatbot at scale", { index: 2, fcode: 0, term: 0, speed: 4, price: 5, context: 0 }],
+    research: ["Hard reasoning", { index: 5, fcode: 1, term: 1, speed: 0, price: 1, context: 1 }],
+    agents: ["Automation agents", { index: 3, fcode: 1, term: 4, speed: 3, price: 3, context: 1 }],
+    budget: ["Tight budget", { index: 2, fcode: 1, term: 1, speed: 1, price: 5, context: 0 }],
   };
   const FMAX = [["Any price", Infinity], ["$0.50 per M", 0.5], ["$1 per M", 1], ["$2 per M", 2], ["$5 per M", 5], ["$10 per M", 10]];
   const FCTX = [["Any", 0], ["128K or more", 128], ["200K or more", 200], ["400K or more", 400], ["1M or more", 1000]];
@@ -454,10 +502,10 @@
 
   /* ---------- leaderboard ---------- */
   const COLS = [
-    ["index", "Intelligence", (m) => m.index, (m, mx) => `<span class="ib">${m.index}<i style="--w:${(m.index / mx.index).toFixed(3)}"></i></span>`],
-    ["swe", "Coding", (m) => m.bench.swe ?? -1, (m) => (m.bench.swe != null ? m.bench.swe + "%" : "–")],
-    ["aime", "Math", (m) => m.bench.aime ?? -1, (m) => (m.bench.aime != null ? m.bench.aime + "%" : "–")],
-    ["gpqa", "Science", (m) => m.bench.gpqa ?? -1, (m) => (m.bench.gpqa != null ? m.bench.gpqa + "%" : "–")],
+    ["index", "Intelligence", (m) => m.index, (m, mx) => `<span class="ib">${m.index.toFixed(1)}<i style="--w:${(m.index / mx.index).toFixed(3)}"></i></span>`],
+    ["fcode", "Coding", (m) => m.bench.fcode ?? -1, (m) => (m.bench.fcode != null ? pv(m.bench.fcode) : "–")],
+    ["term", "Agents", (m) => m.bench.term ?? -1, (m) => (m.bench.term != null ? pv(m.bench.term) : "–")],
+    ["hle", "HLE", (m) => m.bench.hle ?? -1, (m) => (m.bench.hle != null ? pv(m.bench.hle) : "–")],
     ["speed", "Speed", (m) => m.speed, (m) => Math.round(m.speed) + " tok/s"],
     ["ttft", "First token", (m) => m.ttft, (m) => m.ttft.toFixed(1) + " s"],
     ["pin", "Input", (m) => m.pin, (m) => usd(m.pin)],
@@ -476,10 +524,10 @@
     const th = (k, label) => `<th scope="col"><button type="button" data-k="${k}"${state.sort === k ? ` aria-sort="${state.dir < 0 ? "descending" : "ascending"}"` : ""}>${label}${state.sort === k ? (state.dir < 0 ? " ↓" : " ↑") : ""}</button></th>`;
     $("#lbt").innerHTML = `<thead><tr><th scope="col" class="cmpbox"><span class="vh">Compare</span></th><th scope="col">#</th>${th("name", "Model")}${COLS.map(([k, l]) => th(k, l)).join("")}</tr></thead>
       <tbody>${rows.map((m, i) => `<tr data-i="${idx(m)}" tabindex="0"><td class="cmpbox"><input type="checkbox" aria-label="Compare ${esc(m.name)}" data-c="${idx(m)}"${state.cmp.includes(idx(m)) ? " checked" : ""}></td><td class="rk">${i + 1}</td>
-        <td><span class="mn">${tile(modelLogo(m), m.name)}<span><b>${esc(m.name)}</b>${m.open ? '<span class="ow">Open</span>' : ""}<small>${esc(m.lab)}, ${esc(relDate(m.released))}</small></span></span></td>
+        <td><span class="mn">${tile(modelLogo(m), m.name)}<span><b>${esc(m.name)}</b>${m.open ? '<span class="ow">Open</span>' : ""}<small>${esc(m.lab)}, ${esc(shortDate(m.released))}</small></span></span></td>
         ${COLS.map(([, , , f]) => `<td>${f(m, mx)}</td>`).join("")}</tr>`).join("")}</tbody>`;
     const d = shown();
-    $("#lb-p").textContent = d.length ? `${d.length} models${state.labs.size ? ` from ${[...state.labs].join(", ")}` : ""}${state.open ? ", open weights only" : ""}. Value is intelligence points per dollar of blended price per million tokens.` : "No models match these filters.";
+    $("#lb-p").textContent = d.length ? `${d.length} models${state.labs.size ? ` from ${[...state.labs].join(", ")}` : ""}${state.open ? ", open weights only" : ""}, ranked by ${(COLS.find((c) => c[0] === state.sort) || ["", "name"])[1].toLowerCase()}. Intelligence is the Artificial Analysis Intelligence Index.` : "No models match these filters.";
   }
 
   /* ---------- scales, ticks, labels ---------- */
@@ -564,11 +612,11 @@
       return { X: logS(x0, x1, m.l, W - m.r), xt };
     };
     if (kind === "value" || kind === "coding") {
-      const get = kind === "value" ? (d) => d.index : (d) => d.bench.swe;
+      const get = kind === "value" ? (d) => d.index : (d) => d.bench.fcode;
       const dd = data.filter((d) => get(d) != null);
       const { X, xt } = priceX(), yt = yTicks(Math.max(...dd.map(get))), Y = lin(0, yt[yt.length - 1], H - m.b, m.t);
       dd.forEach((d) => pos.set(idx(d), { x: X(d.blended), y: Y(get(d)) }));
-      axes = frame(X, Y, xt, yt, (v) => "$" + v, (v) => (kind === "coding" ? v + "%" : v), "Blended price, US$ per million tokens (log scale)", kind === "value" ? "Intelligence index" : "SWE-bench Verified");
+      axes = frame(X, Y, xt, yt, (v) => "$" + v, (v) => (kind === "coding" ? v + "%" : v), "Blended price, US$ per million tokens (log scale)", kind === "value" ? "Intelligence index" : "FrontierCode 2.0");
       if (dd.length > 2) {
         const zx = X(median(dd.map((d) => d.blended))), zy = Y(median(dd.map(get)));
         const zt = narrow ? "Better value" : "Better and cheaper than the median";
@@ -578,10 +626,12 @@
       prio = get;
     }
     if (kind === "speed") {
-      const xmax = Math.max(...data.map((d) => d.ttft)) * 1.06, X = lin(0, xmax, m.l, W - m.r), xt = niceTicks(0, xmax, narrow ? 4 : 6);
+      const tt = data.map((d) => d.ttft), x0 = Math.min(...tt) / 1.5, x1 = Math.max(...tt) * 1.5;
+      const X = logS(x0, x1, m.l, W - m.r);
+      let xt = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].filter((t) => t >= x0 && t <= x1); if (narrow) xt = xt.filter((_, i) => i % 2 === 0);
       const yt = yTicks(Math.max(...data.map((d) => d.speed))), Y = lin(0, yt[yt.length - 1], H - m.b, m.t);
       data.forEach((d) => pos.set(idx(d), { x: X(d.ttft), y: Y(d.speed) }));
-      axes = frame(X, Y, xt, yt, (v) => v + " s", (v) => v, "Seconds to first token", "Output tokens per second");
+      axes = frame(X, Y, xt, yt, (v) => v + " s", (v) => v, "Seconds to first answer token (log scale)", "Output tokens per second");
       prio = (d) => d.speed;
     }
     if (kind === "time") {
@@ -613,19 +663,19 @@
       $("#h-ch").textContent = val !== lead ? `${val.name} gets ${pct(val.index / lead.index)} of the top score for ${pct(val.blended / lead.blended)} of the price` : `${lead.name} leads at ${lead.index}`;
       $("#ch-p").textContent = "Price is blended at three input tokens to one output token, on a log scale. The dashed box marks models that beat the median on both.";
     } else if (kind === "coding") {
-      const c = maxBy(d, (m) => m.bench.swe ?? -1), cv = maxBy(d.filter((m) => m.bench.swe != null && m !== c && m.bench.swe >= c.bench.swe * 0.75), (m) => m.bench.swe / m.blended) || c;
-      $("#h-ch").textContent = cv !== c ? `${c.name} codes best at ${c.bench.swe}%; ${cv.name} reaches ${cv.bench.swe}% for ${pct(cv.blended / c.blended)} of the price` : `${c.name} codes best at ${c.bench.swe}%`;
-      $("#ch-p").textContent = "SWE-bench Verified measures how often a model fixes a real GitHub issue end to end.";
+      const c = maxBy(d, (m) => m.bench.fcode ?? -1), cv = maxBy(d.filter((m) => m.bench.fcode != null && m !== c && m.bench.fcode >= c.bench.fcode * 0.75), (m) => m.bench.fcode / m.blended) || c;
+      $("#h-ch").textContent = cv !== c ? `${c.name} codes best at ${pv(c.bench.fcode)}; ${cv.name} reaches ${pv(cv.bench.fcode)} for ${pct(cv.blended / c.blended)} of the price` : `${c.name} codes best at ${pv(c.bench.fcode)}`;
+      $("#ch-p").textContent = "FrontierCode 2.0 is Artificial Analysis's set of hard programming problems. Price is blended at three input tokens to one output token, on a log scale.";
     } else if (kind === "speed") {
       const f = maxBy(d, (m) => m.speed), med = median(d.map((m) => m.speed)), slow = maxBy(d, (m) => m.ttft);
       $("#h-ch").textContent = `${f.name} streams ${Math.round(f.speed)} tokens a second, ${(f.speed / med).toFixed(1)} times the median`;
-      $("#ch-p").textContent = `Up and to the left is best. Reasoning models think before answering, so they sit to the right: ${slow.name} waits ${slow.ttft.toFixed(1)} seconds for its first token.`;
+      $("#ch-p").textContent = `Up and to the left is best. Each model is measured at its highest-scoring reasoning setting, so heavy thinkers sit far to the right: ${slow.name} takes ${Math.round(slow.ttft)} seconds before its first answer token.`;
     } else {
       const fp = frontierSteps(d.filter((m) => !m.open)), fo = frontierSteps(d.filter((m) => m.open));
       if (fp.length && fo.length) {
-        const bp = fp[fp.length - 1], bo = fo[fo.length - 1], gap = bp.index - bo.index, caught = fp.find((m) => m.index >= bo.index), lag = caught ? Math.round((bo.t - caught.t) * 12) : 0;
+        const bp = fp[fp.length - 1], bo = fo[fo.length - 1], gap = +(bp.index - bo.index).toFixed(1), caught = fp.find((m) => m.index >= bo.index), lag = caught ? Math.round((bo.t - caught.t) * 12) : 0;
         $("#h-ch").textContent = gap > 0 ? `Open weights trail the frontier by ${gap} points` : "Open weights have caught the frontier";
-        $("#ch-p").textContent = `The best open model, ${bo.name}, scores ${bo.index} against ${bp.index} for ${bp.name}.${caught && lag > 0 ? ` Proprietary models first reached ${bo.index} with ${caught.name}, about ${lag} months earlier.` : ""}`;
+        $("#ch-p").textContent = `Current models by release date. The best open model, ${bo.name}, scores ${bo.index} against ${bp.index} for ${bp.name}.${caught && lag > 0 ? ` Proprietary models first reached ${bo.index} with ${caught.name}, about ${lag} months earlier.` : ""}`;
       } else { $("#h-ch").textContent = "Progress over time"; $("#ch-p").textContent = "Show both proprietary and open-weights models to compare them."; }
     }
   }
@@ -689,8 +739,8 @@
     $("#radar").innerHTML = s;
     // table
     const ROWS = [
-      ["Intelligence", (m) => m.index, (v) => v, 1], ...BENCH.map(([k, , short]) => [short, (m) => m.bench[k], (v) => v + "%", 1]),
-      ["Output speed", (m) => m.speed, (v) => Math.round(v) + " tok/s", 1], ["First token", (m) => m.ttft, (v) => v.toFixed(1) + " s", -1],
+      ["Intelligence", (m) => m.index, (v) => v, 1], ...BENCH.map(([k, , short]) => [short, (m) => m.bench[k], pv, 1]),
+      ["Output speed", (m) => m.speed, (v) => Math.round(v) + " tok/s", 1], ["First answer token", (m) => m.ttft, (v) => v.toFixed(1) + " s", -1],
       ["Input price", (m) => m.pin, usd, -1], ["Output price", (m) => m.pout, usd, -1], ["Blended price", (m) => m.blended, usd, -1],
       ["Context", (m) => m.context, ctx, 1], ["Value", (m) => m.value, (v) => Math.round(v), 1],
     ];
@@ -698,11 +748,11 @@
       <tbody>${ROWS.map(([label, f, fmt, dir]) => {
         const vals = ms.map(f), ok = vals.filter((v) => v != null), best = ok.length > 1 ? (dir > 0 ? Math.max(...ok) : Math.min(...ok)) : null;
         return `<tr><th scope="row">${label}</th>${vals.map((v) => `<td class="${v != null && v === best ? "best" : ""}">${v == null ? "–" : fmt(v)}</td>`).join("")}</tr>`;
-      }).join("")}<tr><th scope="row">Weights</th>${ms.map((m) => `<td>${m.open ? "Open" : "Closed"}</td>`).join("")}</tr><tr><th scope="row">Released</th>${ms.map((m) => `<td>${esc(relDate(m.released))}</td>`).join("")}</tr></tbody>` : `<tbody><tr><td>Add a model to start comparing.</td></tr></tbody>`;
-    if (ms.length < 2) { $("#h-cmp").textContent = "Compare models"; return; }
+      }).join("")}<tr><th scope="row">Weights</th>${ms.map((m) => `<td>${m.open ? "Open" : "Closed"}</td>`).join("")}</tr><tr><th scope="row">Released</th>${ms.map((m) => `<td>${esc(relDate(m.released))}</td>`).join("")}</tr><tr><th scope="row">Setting tested</th>${ms.map((m) => `<td>${esc(m.setting || "Default")}</td>`).join("")}</tr></tbody>` : `<tbody><tr><td>Add a model to start comparing.</td></tr></tbody>`;
+    if (ms.length < 2) { $("#cmp-v").textContent = "Add another model to compare."; return; }
     const wins = ms.map((m) => ROWS.filter(([, f, , dir]) => { const vals = ms.map(f).filter((v) => v != null); const v = f(m); return v != null && vals.length > 1 && v === (dir > 0 ? Math.max(...vals) : Math.min(...vals)); }).length);
     const w = ms[wins.indexOf(Math.max(...wins))];
-    $("#h-cmp").textContent = `${w.name} leads on ${Math.max(...wins)} of ${ROWS.length} measures`;
+    $("#cmp-v").textContent = `${w.name} leads on ${Math.max(...wins)} of ${ROWS.length} measures`;
   }
 
   /* ---------- benchmarks ---------- */
@@ -724,7 +774,7 @@
     if (!d.length) { $("#h-bench").textContent = "Benchmarks"; return; }
     const meds = BENCH.map(([k, full]) => ({ k, full, med: median(d.map((m) => m.bench[k]).filter((x) => x != null)) }));
     const hard = minBy(meds, (x) => x.med), best = maxBy(d, (m) => m.bench[hard.k] ?? -1);
-    $("#h-bench").textContent = `${hard.full} is the hardest test: ${best.name} tops it at ${best.bench[hard.k]}%`;
+    $("#h-bench").textContent = `Benchmarks: ${hard.full} is the hardest, and ${best.name} tops it at ${pv(best.bench[hard.k])}`;
   }
 
   /* ---------- cost ---------- */
@@ -751,19 +801,20 @@
     const n = ALL.length;
     const T = 100, cost100 = T * 0.75 * m.pin + T * 0.25 * m.pout;
     const stat = (t, v, s) => `<div><dt>${esc(t)}</dt><dd>${esc(v)}<small>${esc(s)}</small></dd></div>`;
-    $("#d-in").innerHTML = `<div class="d-top">${tile(modelLogo(m), m.name, "lg")}<div><h2 id="d-name">${esc(m.name)}</h2><p>${esc(m.lab)}, ${m.open ? "open weights" : "proprietary"}, released ${esc(relDate(m.released))}</p></div><button type="button" class="d-close" data-act="close" aria-label="Close">×</button></div>
+    $("#d-in").innerHTML = `<div class="d-top">${tile(modelLogo(m), m.name, "lg")}<div><h2 id="d-name">${esc(m.name)}</h2><p>${esc(m.lab)}, ${m.open ? "open weights" : "proprietary"}, released ${esc(relDate(m.released))}. Tested at the ${esc((m.setting || "default").toLowerCase())} setting.</p></div><button type="button" class="d-close" data-act="close" aria-label="Close">×</button></div>
       <dl class="d-stats">
-        ${stat("Intelligence", m.index, `rank ${rankOf(m, (x) => x.index)} of ${n}`)}
+        ${stat("Intelligence", m.index.toFixed(1), `rank ${rankOf(m, (x) => x.index)} of ${n}`)}
         ${stat("Blended price", usd(m.blended), `${usd(m.pin)} in, ${usd(m.pout)} out per M`)}
         ${stat("Output speed", Math.round(m.speed) + " tok/s", `rank ${rankOf(m, (x) => x.speed)} of ${n}`)}
-        ${stat("First token", m.ttft.toFixed(1) + " s", `rank ${rankOf(m, (x) => x.ttft, false)} of ${n}`)}
+        ${stat("First answer token", m.ttft.toFixed(1) + " s", `rank ${rankOf(m, (x) => x.ttft, false)} of ${n}`)}
         ${stat("Context window", ctx(m.context) + " tokens", `rank ${rankOf(m, (x) => x.context)} of ${n}`)}
         ${stat("Value", Math.round(m.value) + " pts per $", `rank ${rankOf(m, (x) => x.value)} of ${n}`)}
       </dl>
-      <div class="d-sec"><h3>Benchmarks</h3><div class="d-bars">${BENCH.map(([k, full]) => `<div class="d-bar"><span title="${esc(full)}">${esc(BENCH.find((b) => b[0] === k)[2])}</span><i style="--w:${((m.bench[k] ?? 0) / 100).toFixed(3)}"></i><b>${m.bench[k] != null ? m.bench[k] + "%" : "–"}</b></div>`).join("")}</div></div>
+      <div class="d-sec"><h3>Benchmarks</h3><div class="d-bars">${BENCH.map(([k, full]) => `<div class="d-bar"><span title="${esc(full)}">${esc(BENCH.find((b) => b[0] === k)[2])}</span><i style="--w:${((m.bench[k] ?? 0) / 100).toFixed(3)}"></i><b>${m.bench[k] != null ? pv(m.bench[k]) : "–"}</b></div>`).join("")}</div></div>
       <div class="d-sec"><h3>Typical monthly cost</h3><p style="color:var(--ink2);font-size:.92rem">${usd(cost100)} for 100M tokens a month at 75% input, ${(() => { const r = rankOf(m, (x) => x.pin * 0.75 + x.pout * 0.25, false); return r === 1 ? "the cheapest in the atlas" : r === n ? "the most expensive in the atlas" : `the ${ord(r)} cheapest of ${n}`; })()}.</p></div>
       <div class="d-act"><button type="button" class="btn sm" data-act="cmp">${state.cmp.includes(idx(m)) ? "Remove from compare" : "Add to compare"}</button><button type="button" class="btn sm ghost" data-act="close">Close</button></div>
-      <p class="d-note">Indicative figures, December 2026.</p>`;
+      ${(() => { const st = NEWS.filter((x) => (x.models || []).includes(m.name)); return st.length ? `<div class="d-sec"><h3>In the news</h3>${st.map((x) => `<p style="font-size:.9rem;margin-bottom:8px"><a href="${esc(x.url)}" rel="noopener">${esc(x.title)}</a> <span class="muted">${esc(shortDate(x.date))}, ${esc(x.source)}</span></p>`).join("")}</div>` : ""; })()}
+      <p class="d-note">Sources: Artificial Analysis (scores, speed, latency) and models.dev (price, context, release date), retrieved ${esc(relDate(ASOF))}.</p>`;
     drawer.hidden = false; scrim.hidden = false;
     drawer.querySelector(".d-close").focus();
   }
@@ -809,11 +860,11 @@
 
   /* ---------- render ---------- */
   function renderFiltered() { leaderboard(); drawChart(); benchmarks(); cost(); }
-  function renderAll() { computeRanges(); picks(); chips(); finder(); renderFiltered(); compare(); }
+  function renderAll() { computeRanges(); picks(); overview(); news(); chips(); finder(); renderFiltered(); compare(); }
 
   /* ---------- events ---------- */
   document.addEventListener("click", (e) => {
-    const p = e.target.closest(".pick, .fi, .crow, .heat .in");
+    const p = e.target.closest(".pick, .fi, .crow, .heat .in, .ovtop button, .rel button, .nmodels button");
     if (p && p.dataset.i != null && ALL[+p.dataset.i]) openDrawer(ALL[+p.dataset.i]);
   });
   $("#sizeby").addEventListener("click", (e) => {
@@ -845,6 +896,8 @@
     if (!l) return setLabs([]);
     const s = new Set(state.labs); s.has(l) ? s.delete(l) : s.add(l); setLabs([...s]);
   });
+  $("#ntopics").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { nstate.topic = b.dataset.t; news(); } });
+  $("#nq").addEventListener("input", (e) => { nstate.q = e.target.value; news(); });
   $("#lopen").addEventListener("change", (e) => { state.open = e.target.checked; renderFiltered(); brain.redraw(); });
   $("#lq").addEventListener("input", (e) => { state.q = e.target.value; leaderboard(); });
   $("#lbt").addEventListener("click", (e) => {
@@ -899,7 +952,7 @@
       const miss = ["name", "lab", "index", "pin", "pout", "speed", "ttft", "context"].filter((k) => m[k] == null);
       if (miss.length) throw new Error(`Model ${i + 1} is missing ${miss.join(", ")}.`);
       ["index", "pin", "pout", "speed", "ttft", "context"].forEach((k) => { if (typeof m[k] !== "number" || !(m[k] > 0)) throw new Error(`Model ${i + 1}: ${k} must be a positive number.`); });
-      m.name = String(m.name); m.lab = String(m.lab); m.released = String(m.released || "2026-01"); m.open = !!m.open;
+      m.name = String(m.name); m.lab = String(m.lab); m.released = String(m.released || "2026-01-01"); m.open = !!m.open;
       if (m.logo != null) m.logo = String(m.logo);
     });
     return d;
@@ -923,13 +976,30 @@
   });
   addEventListener("claude:export", (e) => e.detail?.setRows?.("#lbt", shown().map((m) => ({
     Model: m.name, Lab: m.lab, Released: m.released, Weights: m.open ? "Open" : "Closed", Intelligence: m.index,
-    "SWE-bench": m.bench.swe, "AIME": m.bench.aime, "GPQA": m.bench.gpqa, "Tok/s": m.speed, "First token (s)": m.ttft,
+    "FrontierCode": m.bench.fcode, "Terminal-Bench": m.bench.term, "HLE": m.bench.hle, "Tok/s": m.speed, "First answer token (s)": m.ttft,
     "Input $/M": m.pin, "Output $/M": m.pout, "Context (K)": m.context,
   }))));
 
+  /* ---------- pages ---------- */
+  const VIEWS = ["overview", "leaderboard", "charts", "compare", "finder", "news"];
+  function route() {
+    const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : "overview";
+    $$(".view").forEach((el) => { el.hidden = el.dataset.view !== v; });
+    $$("#links a, #tabbar a").forEach((a) => (a.dataset.v === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+    document.title = v === "overview" ? "Model Atlas" : `${$(`#links a[data-v="${v}"]`).textContent} · Model Atlas`;
+    hideTip(); closeDrawerQuiet();
+    scrollTo({ top: 0, behavior: "instant" });
+    if (v === "charts") requestAnimationFrame(() => drawChart(true));
+    if (v === "overview") requestAnimationFrame(() => brain.build());
+    if (v === "leaderboard") leaderboard();
+  }
+  function closeDrawerQuiet() { if (!drawer.hidden) { drawer.hidden = true; scrim.hidden = true; current = null; } }
+  addEventListener("hashchange", route);
+  $$(".asof").forEach((el) => { el.textContent = relDate(ASOF); });
+
   /* ---------- boot ---------- */
   computeRanges(); finderUI(); restoreLimits(); defaultCompare(); fillJson(); renderAll();
-  brain.build();
+  route();
   let lastW = svg.clientWidth;
   new ResizeObserver(() => { const w = svg.clientWidth; if (Math.abs(w - lastW) > 2) { lastW = w; drawChart(false); } }).observe(svg);
   document.fonts?.ready.then(() => { drawChart(false); brain.build(); });

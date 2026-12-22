@@ -1,65 +1,68 @@
-// Indicative figures, compiled from public leaderboards in December 2026.
-// Providers, settings and dates change the numbers: replace them with your own
-// measurements here, or paste JSON in the "Use your own data" panel on the page.
+// Model data retrieved 22 December 2026.
+// Sources:
+//   Intelligence index, benchmark scores, output speed and time to first token:
+//     Artificial Analysis, https://artificialanalysis.ai/leaderboards/models
+//     Each model is shown at its highest-scoring reasoning setting ("setting"); speed and latency are measured at that setting.
+//   Release date, context window and list price on the lab's own API: models.dev, https://models.dev
 //
 // Fields
-//   index    composite intelligence index, 0-100
-//   pin/pout price in US$ per million input / output tokens
+//   index    Artificial Analysis Intelligence Index
+//   pin/pout list price in US$ per million input / output tokens
 //   speed    median output tokens per second
-//   ttft     seconds to first token
+//   ttft     seconds to first answer token (includes thinking time for reasoning models)
 //   context  context window, thousands of tokens
-//   bench    percentage scores on individual benchmarks
+//   bench    percentage scores: hle = Humanity's Last Exam (Diamond), term = Terminal-Bench 4.1, fcode = FrontierCode 2.0,
+//            phys = FrontierPhysics, omni = AA-Omniscience accuracy, auto = AutomationBench
+window.DATA_AS_OF = "2026-12-22";
 window.MODELS = [
-  { name: "Claude Fable 5.2", lab: "Anthropic", released: "2026-11", open: false, index: 65, pin: 8, pout: 40, speed: 110, ttft: 3.2, context: 1000,
-    bench: { gpqa: 91, hle: 41, swe: 83, aime: 98, lcb: 89, mmlu: 91 } },
-  { name: "GPT-6.3 Astra", lab: "OpenAI", released: "2026-11", open: false, index: 64, pin: 4, pout: 24, speed: 140, ttft: 6.8, context: 400,
-    bench: { gpqa: 92, hle: 43, swe: 80, aime: 99, lcb: 90, mmlu: 90 } },
-  { name: "Gemini 4 Neon", lab: "Google", released: "2026-11", open: false, index: 63, pin: 3, pout: 15, speed: 150, ttft: 4.5, context: 2000,
-    bench: { gpqa: 91, hle: 39, swe: 78, aime: 97, lcb: 87, mmlu: 90 } },
-  { name: "Claude Opus 5.6", lab: "Anthropic", released: "2026-10", open: false, index: 62, pin: 5, pout: 25, speed: 116, ttft: 2.4, context: 1000,
-    bench: { gpqa: 88, hle: 35, swe: 84, aime: 94, lcb: 85, mmlu: 90 } },
-  { name: "Grok 4.20", lab: "xAI", released: "2026-09", open: false, index: 61, pin: 3, pout: 15, speed: 210, ttft: 5.2, context: 2000,
-    bench: { gpqa: 89, hle: 36, swe: 74, aime: 96, lcb: 84, mmlu: 88 } },
-  { name: "Claude Sonnet 5.6", lab: "Anthropic", released: "2026-10", open: false, index: 58, pin: 3, pout: 15, speed: 95, ttft: 1.6, context: 1000,
-    bench: { gpqa: 85, hle: 30, swe: 81, aime: 91, lcb: 82, mmlu: 88 } },
-  { name: "Gemini 4 Hydrogen", lab: "Google", released: "2026-09", open: false, index: 54, pin: 0.5, pout: 3, speed: 166, ttft: 1.1, context: 1000,
-    bench: { gpqa: 83, hle: 26, swe: 70, aime: 90, lcb: 79, mmlu: 86 } },
-  { name: "Gemini 3.8 Flash", lab: "Google", released: "2026-08", open: false, index: 50, pin: 0.3, pout: 2.5, speed: 302, ttft: 0.6, context: 1000,
-    bench: { gpqa: 81, hle: 21, swe: 66, aime: 88, lcb: 75, mmlu: 85 } },
-  { name: "Claude Haiku 5.5", lab: "Anthropic", released: "2026-07", open: false, index: 47, pin: 1, pout: 5, speed: 254, ttft: 0.7, context: 200,
-    bench: { gpqa: 76, hle: 17, swe: 68, aime: 82, lcb: 71, mmlu: 83 } },
-  { name: "Kimi K2 Thinking", lab: "Moonshot", released: "2025-11", open: true, index: 45, pin: 0.6, pout: 2.5, speed: 60, ttft: 2.1, context: 256,
-    bench: { gpqa: 79, hle: 22, swe: 66, aime: 90, lcb: 76, mmlu: 84 } },
-  { name: "DeepSeek V3.2", lab: "DeepSeek", released: "2025-12", open: true, index: 42, pin: 0.28, pout: 0.42, speed: 32, ttft: 1.8, context: 128,
-    bench: { gpqa: 80, hle: 19, swe: 67, aime: 89, lcb: 74, mmlu: 85 } },
-  { name: "MiniMax M2", lab: "MiniMax", released: "2025-10", open: true, index: 41, pin: 0.3, pout: 1.2, speed: 105, ttft: 1.4, context: 205,
-    bench: { gpqa: 77, hle: 15, swe: 68, aime: 82, lcb: 72, mmlu: 82 } },
-  { name: "GLM-4.6", lab: "Zhipu", released: "2025-09", open: true, index: 40, pin: 0.6, pout: 2.2, speed: 85, ttft: 0.9, context: 200,
-    bench: { gpqa: 78, hle: 14, swe: 66, aime: 84, lcb: 70, mmlu: 83 } },
-  { name: "gpt-oss-120b", lab: "OpenAI", released: "2025-08", open: true, index: 33, pin: 0.15, pout: 0.6, speed: 320, ttft: 0.5, context: 131,
-    bench: { gpqa: 78, hle: 17, swe: 47, aime: 85, lcb: 64, mmlu: 81 } },
-  { name: "Mistral Large 3", lab: "Mistral", released: "2025-12", open: true, index: 30, pin: 0.5, pout: 1.5, speed: 55, ttft: 0.5, context: 256,
-    bench: { gpqa: 68, hle: 9, swe: 50, aime: 60, lcb: 54, mmlu: 81 } },
-  { name: "Qwen3 235B A22B", lab: "Alibaba", released: "2025-07", open: true, index: 30, pin: 0.22, pout: 0.88, speed: 70, ttft: 1.0, context: 256,
-    bench: { gpqa: 70, hle: 10, swe: 45, aime: 70, lcb: 58, mmlu: 80 } },
-  { name: "Muse Ember 1.1", lab: "Meta", released: "2026-10", open: false, index: 28, pin: 0.07, pout: 0.35, speed: 220, ttft: 0.4, context: 512,
-    bench: { gpqa: 66, hle: 8, swe: 44, aime: 62, lcb: 52, mmlu: 79 } },
-  { name: "Mistral Medium 3.1", lab: "Mistral", released: "2025-08", open: false, index: 26, pin: 0.4, pout: 2, speed: 95, ttft: 0.45, context: 128,
-    bench: { gpqa: 61, hle: 7, swe: 42, aime: 50, lcb: 47, mmlu: 78 } },
-  { name: "Qwen4 35B A3B", lab: "Alibaba", released: "2026-09", open: true, index: 24, pin: 0.08, pout: 0.3, speed: 240, ttft: 0.4, context: 256,
-    bench: { gpqa: 64, hle: 7, swe: 40, aime: 58, lcb: 50, mmlu: 76 } },
-  { name: "Llama 4 Maverick", lab: "Meta", released: "2025-04", open: true, index: 18, pin: 0.17, pout: 0.6, speed: 160, ttft: 0.45, context: 1000,
-    bench: { gpqa: 67, hle: 5, swe: 31, aime: 39, lcb: 40, mmlu: 81 } },
-  { name: "Claude Opus 4.5", lab: "Anthropic", released: "2025-11", open: false, index: 53, pin: 5, pout: 25, speed: 60, ttft: 2.2, context: 200,
-    bench: { gpqa: 87, hle: 28, swe: 81, aime: 93, lcb: 84, mmlu: 90 } },
-  { name: "Gemini 3 Pro", lab: "Google", released: "2025-11", open: false, index: 52, pin: 2, pout: 12, speed: 125, ttft: 6.0, context: 1000,
-    bench: { gpqa: 91, hle: 37, swe: 76, aime: 95, lcb: 87, mmlu: 90 } },
-  { name: "Claude Sonnet 4.5", lab: "Anthropic", released: "2025-09", open: false, index: 47, pin: 3, pout: 15, speed: 70, ttft: 1.8, context: 1000,
-    bench: { gpqa: 83, hle: 17, swe: 77, aime: 88, lcb: 71, mmlu: 87 } },
-  { name: "GPT-5", lab: "OpenAI", released: "2025-08", open: false, index: 46, pin: 1.25, pout: 10, speed: 95, ttft: 9.5, context: 400,
-    bench: { gpqa: 85, hle: 25, swe: 74, aime: 94, lcb: 80, mmlu: 87 } },
-  { name: "Grok 4", lab: "xAI", released: "2025-07", open: false, index: 44, pin: 3, pout: 15, speed: 45, ttft: 8.0, context: 256,
-    bench: { gpqa: 88, hle: 24, swe: 70, aime: 92, lcb: 79, mmlu: 87 } },
-  { name: "Gemini 2.5 Pro", lab: "Google", released: "2025-06", open: false, index: 38, pin: 1.25, pout: 10, speed: 150, ttft: 4.5, context: 1000,
-    bench: { gpqa: 84, hle: 21, swe: 63, aime: 88, lcb: 76, mmlu: 86 } },
+  { name: "Claude Opus 5.6", lab: "Anthropic", released: "2026-12-21", open: false, index: 64.8, pin: 4, pout: 20, speed: 128, ttft: 120.7, context: 1000, setting: "Max",
+    bench: { hle: 75.9, term: 73.2, fcode: 50.9, phys: 34.4, omni: 76.2, auto: 91.8 } },
+  { name: "Claude Fable 5.2", lab: "Anthropic", released: "2026-11-09", open: false, index: 61.6, pin: 8, pout: 40, speed: 108, ttft: 243.7, context: 1000, setting: "Max",
+    bench: { hle: 80.2, term: 61.6, fcode: 48.8, phys: 32.9, omni: 79.1, auto: 81.3 } },
+  { name: "GPT-6.3 Astra", lab: "OpenAI", released: "2026-12-11", open: false, index: 61.5, pin: 8, pout: 40, speed: 54, ttft: 147.7, context: 1050, setting: "Max",
+    bench: { hle: 73.9, term: 66.2, fcode: 48.4, phys: 35.2, omni: 65.4, auto: 82.4 } },
+  { name: "Gemini 4 Neon", lab: "Google", released: "2026-11-18", open: false, index: 59.1, pin: 3, pout: 15, speed: 131, ttft: 54.4, context: 1049, setting: "Xhigh",
+    bench: { hle: 71.3, term: 65.2, fcode: 44.4, phys: 24.6, omni: 60.5, auto: 89.3 } },
+  { name: "Claude Sonnet 5.6", lab: "Anthropic", released: "2026-12-21", open: false, index: 59.1, pin: 2, pout: 10, speed: 168, ttft: 147.8, context: 1000, setting: "Max",
+    bench: { hle: 65.7, term: 62.6, fcode: 48.9, phys: 26.0, omni: 71.6, auto: 83.4 } },
+  { name: "Gemini 4 Carbon", lab: "Google", released: "2026-11-10", open: false, index: 55.1, pin: 4, pout: 20, speed: 94, ttft: 65.7, context: 1049, setting: "High",
+    bench: { hle: 69.1, term: 66.2, fcode: 40.6, phys: 12.7, omni: 58.3, auto: 77.5 } },
+  { name: "Gemini Helium", lab: "Google", released: "2026-12-18", open: false, index: 54.8, pin: 1.5, pout: 7.5, speed: 241, ttft: 25.1, context: 1049, setting: "Xhigh",
+    bench: { hle: 64.7, term: 61.6, fcode: 40.2, phys: 20.1, omni: 55.9, auto: 85.2 } },
+  { name: "GPT-6.2 Sol", lab: "OpenAI", released: "2026-11-17", open: false, index: 53.8, pin: 2, pout: 10, speed: 67, ttft: 89.8, context: 1050, setting: "Max",
+    bench: { hle: 64.0, term: 60.1, fcode: 44.4, phys: 21.8, omni: 61.6, auto: 68.9 } },
+  { name: "Gemini 4 Hydrogen", lab: "Google", released: "2026-11-12", open: false, index: 49.9, pin: 1.5, pout: 7.5, speed: 222, ttft: 36.9, context: 1049, setting: "Xhigh",
+    bench: { hle: 58.8, term: 55.1, fcode: 39.0, phys: 14.8, omni: 50.5, auto: 85.4 } },
+  { name: "GPT-6.1 Terra", lab: "OpenAI", released: "2026-10-26", open: false, index: 47.0, pin: 1, pout: 5, speed: 62, ttft: 179.2, context: 1050, setting: "Max",
+    bench: { hle: 47.3, term: 56.6, fcode: 42.1, phys: 15.1, omni: 47.6, auto: 64.0 } },
+  { name: "Kimi K3.1 Pro", lab: "Moonshot AI", released: "2026-10-23", open: true, index: 43.1, pin: 2, pout: 10, speed: 35, ttft: 3.8, context: 1049, setting: "Max",
+    bench: { hle: 37.3, term: 68.2, fcode: 25.5, phys: 5.0, omni: 48.9, auto: 73.2 } },
+  { name: "MiniMax-M4", lab: "MiniMax", released: "2026-12-03", open: false, index: 42.7, pin: 0.8, pout: 3.1, speed: 85, ttft: 1.2, context: 1000, setting: "Max",
+    bench: { hle: 43.7, term: 56.1, fcode: 32.9, phys: 4.6, omni: 41.0, auto: 71.4 } },
+  { name: "Muse Wonder", lab: "Meta", released: "2026-10-12", open: false, index: 39.9, pin: 4, pout: 20, speed: 100, ttft: 25.5, context: 1049, setting: "Max",
+    bench: { hle: 39.0, term: 53.5, fcode: 27.9, phys: 10.3, omni: 38.0, auto: 56.0 } },
+  { name: "Qwen4 Max", lab: "Alibaba", released: "2026-11-16", open: false, index: 39.2, pin: 1.413, pout: 4.24, speed: 87, ttft: 3.7, context: 1000, setting: "Default",
+    bench: { hle: 44.9, term: 47.5, fcode: 26.5, phys: 2.5, omni: 43.7, auto: 73.6 } },
+  { name: "DeepSeek V4.1 Flash", lab: "DeepSeek", released: "2026-12-14", open: true, index: 37.7, pin: 0.15, pout: 0.6, speed: 240, ttft: 1.1, context: 1049, setting: "Max",
+    bench: { hle: 33.1, term: 53.0, fcode: 28.4, phys: 3.1, omni: 38.8, auto: 75.8 } },
+  { name: "GLM-5.4", lab: "Z.ai", released: "2026-11-23", open: false, index: 37.2, pin: 1.4, pout: 4.4, speed: 102, ttft: 2.7, context: 1000, setting: "Max",
+    bench: { hle: 36.9, term: 46.5, fcode: 28.2, phys: 2.2, omni: 26.0, auto: 57.6 } },
+  { name: "Muse Ember 1.1", lab: "Meta", released: "2026-12-08", open: false, index: 37.1, pin: 0.07, pout: 0.35, speed: 285, ttft: 11.6, context: 1049, setting: "Max",
+    bench: { hle: 29.0, term: 54.0, fcode: 29.7, phys: 7.0, omni: 25.0, auto: 61.4 } },
+  { name: "Mistral 5 Flash", lab: "Mistral", released: "2026-12-17", open: true, index: 36.7, pin: 0.21, pout: 0.6, speed: 156, ttft: 1.2, context: 1049, setting: "Max",
+    bench: { hle: 32.7, term: 44.4, fcode: 24.9, phys: 2.1, omni: 36.7, auto: 79.3 } },
+  { name: "Claude Haiku 5.5", lab: "Anthropic", released: "2026-10-07", open: false, index: 34.1, pin: 0.1, pout: 0.5, speed: 257, ttft: 170.9, context: 1000, setting: "Max",
+    bench: { hle: 29.6, term: 33.3, fcode: 34.9, phys: 5.9, omni: 34.7, auto: 45.9 } },
+  { name: "Grok 4.7", lab: "xAI", released: "2026-09-21", open: false, index: 34.0, pin: 2, pout: 6, speed: 70, ttft: 57.0, context: 500, setting: "Xhigh",
+    bench: { hle: 23.2, term: 24.2, fcode: 28.9, phys: 5.7, omni: 42.7, auto: 68.7 } },
+  { name: "Mistral 5 Nano", lab: "Mistral", released: "2026-12-17", open: true, index: 33.3, pin: 0.105, pout: 0.3, speed: 307, ttft: 1.0, context: 1049, setting: "Max",
+    bench: { hle: 24.6, term: 32.8, fcode: 28.2, phys: 2.9, omni: 19.7, auto: 75.2 } },
+  { name: "GLM-5.3-Flash", lab: "Z.ai", released: "2026-08-26", open: true, index: 25.9, pin: 0.15, pout: 0.5, speed: 64, ttft: 2.0, context: 1000, setting: "Max",
+    bench: { hle: 18.2, term: 32.8, fcode: 17.2, phys: 1.5, omni: 28.2, auto: 54.0 } },
+  { name: "GPT-6 Luna", lab: "OpenAI", released: "2026-09-22", open: false, index: 24.4, pin: 0.1, pout: 0.5, speed: 141, ttft: 59.0, context: 1050, setting: "Max",
+    bench: { hle: 22.2, term: 12.6, fcode: 25.2, phys: 3.1, omni: 39.6, auto: 45.9 } },
+  { name: "Mistral Large 4", lab: "Mistral", released: "2026-10-05", open: true, index: 24.4, pin: 0.7, pout: 2.1, speed: 112, ttft: 2.2, context: 1049, setting: "High",
+    bench: { hle: 17.3, term: 24.7, fcode: 15.0, phys: 2.0, omni: 26.0, auto: 58.8 } },
+  { name: "Qwen4 35B A3B", lab: "Alibaba", released: "2026-12-04", open: true, index: 23.9, pin: 0.06, pout: 0.36, speed: 102, ttft: 2.6, context: 1000, setting: "Xhigh",
+    bench: { hle: 11.1, term: 21.2, fcode: 16.1, phys: 2.0, omni: 18.9, auto: 49.1 } },
 ];
