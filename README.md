@@ -73,15 +73,19 @@ lowercase display words whose letters layer in solid, see-through and accent ton
 struq-ui tokens. The palette is a handful of variables at the top of `atlas.css` (`--tone-*`, `--acc`, `--plate-*`, `--edge`,
 `--night`, `--glow-*`), so the whole look can be recoloured in one place.
 
-- `atlas.css`: the palette (one dark theme; the theme switch is gone), Poppins, the top navigation with the current place on a
-  lime plate, translucent graphite cards with a light edge on hover, and every keyframe.
+- `atlas.css`: the palette (one dark theme; the theme switch is gone), Poppins, the top navigation as a glass pill with the
+  current place on a lime plate, liquid-glass cards (frosted, saturated, lit at the rim, with a highlight that follows the
+  pointer), and every keyframe.
 - `Hero.tsx`: the opening of Overview, Compare, Finder and Settings. Letters rise in one after another; the aside fades up.
-- `Backdrop.tsx`: a drifting grid, drifting glows, a huge slow star, grain and a soft light that follows the pointer.
+- `Backdrop.tsx`: a drifting grid, drifting glows, a huge slow star, grain and a soft light that follows the pointer; it also
+  tells the glass pane under the pointer where to put its highlight.
 - `Star.tsx`: the star mark. `reveal.ts`: cards rise in as they scroll into view.
 - `Intro.tsx`: on a tab's first visit, grid lines draw across the screen, the star turns in with the name, then the curtain
   lifts and the page's entrance plays. Once per tab session.
-- `LabStrip.tsx`: a slow ribbon of every lab's logo, name and model count under the hero; it pauses under the pointer and each
-  lab opens the Models list filtered to it.
+- `LabScan.tsx`: "lab scan" on Overview, a heads-up readout on a pane of liquid glass. Pick a lab (or let it step through them):
+  a ring gauge of its best score against the leader, six readouts (models, open weights, cheapest, fastest, longest context,
+  newest) with bars against the field's best, every model of the lab, and one sentence on where it stands. Numbers count to
+  their new value, the ring fills, a scan line sweeps the pane and coloured liquid drifts behind the glass in the lab's colour.
 - `Leaders.tsx`: "who leads" on Overview. Giant layered words on a plate that shows the chosen model's lab logo and score, and
   five logo cards with the chosen one outlined in lime. Pointer or focus chooses, a click opens. When it scrolls into view the
   letters rise, the cards slide in one by one and the bars grow.

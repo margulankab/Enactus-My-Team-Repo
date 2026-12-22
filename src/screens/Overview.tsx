@@ -18,7 +18,7 @@ import { LabBars, NamedMeters, type NamedMeter } from "./NamedMeters";
 import { Scatter } from "./Scatter";
 import { Hero } from "../look/Hero";
 import { Leaders } from "../look/Leaders";
-import { LabStrip } from "../look/LabStrip";
+import { LabScan } from "../look/LabScan";
 
 export const OVERVIEW_FIXTURES: readonly FixtureId[] = ["normal", "stress", "empty", "loading", "unauthorised", "rejected"];
 
@@ -93,7 +93,7 @@ export function Overview() {
           </>
         }
       />
-      {o ? <LabStrip labs={o.labs.map((l) => l.lab)} countOf={(lab) => models.filter((m) => m.lab === lab).length} onOpen={(lab) => go(showLab(lab))} /> : null}
+      {o ? <LabScan models={models} onOpenModel={open} onOpenLab={(lab) => go(showLab(lab))} /> : null}
       {o ? <Leaders models={o.byIndex.slice(0, 5)} onOpen={open} /> : null}
       <div className="ov-grid">
         <Panel id="field" glyph={glyphOf("place-overview")} title="The field in figures" frame="section" meta={`Artificial Analysis and models.dev, ${longDay(DATA_AS_OF)}`} state={state} result={result} className="ov-full">
