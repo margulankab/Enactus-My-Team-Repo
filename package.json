@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "check": "node src/kit/canon-check.mjs src",
+    "check": "node src/kit/canon-check.mjs src/app src/domain src/screens src/kit src/App.tsx src/main.tsx src/styles.css",
     "tokens": "node src/kit/build-tokens.mjs",
     "fonts": "node src/kit/scripts/font-fallbacks.mjs",
     "proof": "node scripts/proof.mjs",

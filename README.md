@@ -21,7 +21,7 @@ Other scripts:
 
 - `npm run build` writes the static site to `dist/`. It uses relative paths, so it can be served from any folder.
 - `npm run typecheck` runs TypeScript.
-- `npm run check` runs `canon-check`, struq-ui's static gate (no raw colours, gradients, shadows, glass, bold weights, uppercase or small text).
+- `npm run check` runs `canon-check`, struq-ui's static gate (no raw colours, gradients, shadows, glass, bold weights, uppercase or small text), on everything but `src/look/`.
 - `npm run proof` builds, serves and runs the kit's Playwright proof over every route, fixture, width and theme, listed in
   `proof.routes.json`. The config asks for Google Chrome; on a machine with only Playwright's Chromium, point
   `launchOptions.executablePath` at it in a local copy of `playwright.config.ts`.
@@ -49,7 +49,8 @@ the last change.
 - `src/screens/`: one file per screen, listed in `screens/index.tsx`.
 - `src/app/`: router, formatter (British English, US dollars), small stores and the search field.
 - `src/kit/`: the struq-ui kit, copied from the skill. Tokens, components, meanings, motion and the gates. Only
-  `tokens.json` (and the files `build-tokens.mjs` generates from it) differs: see Colour and motion below.
+  `tokens.json` (and the files `build-tokens.mjs` generates from it) differs.
+- `src/look/`: the visual layer on top of the kit: see Look below.
 
 ## Data
 
@@ -65,19 +66,26 @@ the last change.
 Logos are from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT licence). They are trademarks of their owners and
 are used only to identify each lab and model.
 
-## Colour and motion
+## Look
 
-- **Accent and chart tones** (`src/kit/tokens.json`): a violet accent (`#6a4cff`, the one per-app input) and more saturated
-  chart tones in both themes. `node src/kit/build-tokens.mjs --report` passes all of its contrast and distinctness checks
-  (0 failures).
-- **Lab colours** (`src/domain/labColour.ts`, `.lab` in `styles.css`): each lab has one hue, painted at a per-theme lightness and
-  chroma that keep a mark at 3:1 or more on every surface. It works like the kit's identity colour (D-031) with more chroma.
-  The logo and name always appear too, so colour never carries meaning alone. On the value map, open-weights models are hollow
-  rings, so shape (not colour) shows the weights.
-- **Motion** (`src/screens/Bar.tsx` and the screens), using only the kit's presets: bars grow from their start edge (`scaleX`)
-  and rows and dots rise in with the list stagger on a screen's first visit in a session. Finder rows slide to their new
-  places when the ranking changes, and figures in Finder, Compare and the cost list roll when they change. As the canon
-  requires, nothing animates on the first paint of a page load, nothing loops, and reduced motion leaves only a short fade.
+The look is a dark violet night: lavender type, glows that drift, spinning star marks and giant lowercase display words whose
+letters layer in solid and see-through tones. It lives in `src/look/`, on top of the struq-ui tokens:
+
+- `atlas.css`: the palette (one dark theme; the theme switch is gone), Poppins, the top navigation with the current place on a
+  violet plate, translucent violet cards with a lavender edge on hover, and every keyframe.
+- `Hero.tsx`: the opening of Overview, Compare, Finder and Settings. Letters rise in one after another; the aside fades up.
+- `Backdrop.tsx`: drifting glows, a huge slow star, grain and a soft light that follows the pointer.
+- `Star.tsx`: the star mark. `reveal.ts`: cards rise in as they scroll into view.
+
+This layer deliberately leaves the struq-ui canon (gradients, blur, glows, heavy weights and looping motion are the point of it),
+so `npm run check` scans everything except `src/look/`. Reduced motion (the system setting or the kit's switch) stops every loop,
+the letter rise and the scroll reveal.
+
+Other colour and motion, inside the canon: each lab has its own hue (`src/domain/labColour.ts`), Compare gives each column a
+series colour, open-weights models are hollow rings on the value map, bars grow from their start edge, Finder rows slide to their
+new places and figures roll when they change.
+
+Poppins is self-hosted from `public/fonts/` (SIL Open Font License).
 
 ## Notes for review
 

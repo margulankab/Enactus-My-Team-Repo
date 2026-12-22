@@ -5,6 +5,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
+import "./look/atlas.css";
+
+// One look: the dark violet theme, whatever the system or an old choice says.
+document.documentElement.setAttribute("data-theme", "dark");
+try {
+  localStorage.setItem("struq-theme", "dark");
+} catch {
+  // Storage can be off; the attribute alone is enough.
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

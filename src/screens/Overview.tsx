@@ -16,6 +16,7 @@ import { dayText, fmt, longDay, score, tps, usd } from "../app/fmt";
 import { useRoute } from "../app/router";
 import { LabBars, NamedMeters, type NamedMeter } from "./NamedMeters";
 import { Scatter } from "./Scatter";
+import { Hero } from "../look/Hero";
 
 export const OVERVIEW_FIXTURES: readonly FixtureId[] = ["normal", "stress", "empty", "loading", "unauthorised", "rejected"];
 
@@ -76,6 +77,20 @@ export function Overview() {
       <HeaderSlot slot="status">
         <span className="t-meta">Data from {longDay(DATA_AS_OF)}</span>
       </HeaderSlot>
+      <Hero
+        lines={["model", "atlas"]}
+        label="Model Atlas"
+        aside={
+          <>
+            <p className="hero-name"><strong>{models.length} models, {labsOf(models).length} labs</strong>one clear view</p>
+            <p className="hero-lede">Intelligence, price and speed of today&apos;s AI models, measured and compared.</p>
+            <div className="hero-actions">
+              <button type="button" className="hero-btn" onClick={() => go("/models")}>Explore models</button>
+              <button type="button" className="hero-btn" data-ghost="" onClick={() => go("/finder")}>Find yours</button>
+            </div>
+          </>
+        }
+      />
       <div className="ov-grid">
         <Panel id="field" glyph={glyphOf("place-overview")} title="The field in figures" frame="section" meta={`Artificial Analysis and models.dev, ${longDay(DATA_AS_OF)}`} state={state} result={result} className="ov-full">
           <KpiBand label="The field in figures" layout="tiles" cells={cells} pending={loading} />

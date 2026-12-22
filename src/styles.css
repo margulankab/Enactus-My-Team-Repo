@@ -218,3 +218,7 @@ body { margin: 0; min-block-size: 100dvh; }
 .swatch[data-tone="2"] { background: var(--chart-2); }
 .swatch[data-tone="3"] { background: var(--chart-3); }
 .swatch[data-tone="5"] { background: var(--chart-5); }
+.lb-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name val" "bar bar"; align-items: center; gap: var(--space-1) var(--gap-control); padding-block: var(--space-2); }
+.lb-row > .nm-name { grid-area: name; }
+.lb-row > .bar { grid-area: bar; }
+.lb-row > .nm-val { grid-area: val; }

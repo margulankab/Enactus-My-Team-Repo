@@ -9,4 +9,4 @@
 /* canon-gap: the kit's name column keeps three space-16 steps at least, which with a figure column and the row end is wider than a
    360 phone. A model name ("Claude Opus 5.6") reads whole in two and a quarter, so the model list sets that; wide lists are unchanged
    because the name column takes the free space there. */
-.ws-list .lv { --lv-primary-min: calc(var(--space-16) * 2.25); }
+.ws-list .lv { --lv-primary-min: calc(var(--space-16) * 1.75); }

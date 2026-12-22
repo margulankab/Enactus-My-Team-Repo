@@ -31,10 +31,10 @@ const num = (text: string) => <>{text}</>;
 
 export const columns: readonly ListColumn<Model>[] = [
   { id: "name", header: "Model", primary: true, width: 5, cell: (m) => <TitleCell model={m} />, text: (m) => m.name, sortValue: (m) => m.name },
-  { id: "index", header: "Intelligence", width: "5.5rem", numeric: true, cell: (m) => num(score(m.index)), sortValue: (m) => m.index },
+  { id: "index", header: "Intelligence", width: "4.5rem", numeric: true, cell: (m) => num(score(m.index)), sortValue: (m) => m.index },
   { id: "price", header: "Price", width: "6rem", numeric: true, priority: 2, cell: (m) => num(usd(blended(m))), sortValue: (m) => blended(m) },
   { id: "speed", header: "Speed", width: "6.5rem", numeric: true, priority: 2, cell: (m) => num(tps(m.speed)), sortValue: (m) => m.speed },
-  { id: "ttft", header: "Latency", width: "5.5rem", numeric: true, priority: 3, cell: (m) => num(secs(m.ttft)), sortValue: (m) => m.ttft },
+  { id: "ttft", header: "Latency", width: "4.5rem", numeric: true, priority: 3, cell: (m) => num(secs(m.ttft)), sortValue: (m) => m.ttft },
   { id: "value", header: "Value", width: "5rem", numeric: true, priority: 3, cell: (m) => num(score(valueOf(m))), sortValue: (m) => valueOf(m) },
   { id: "context", header: "Context", width: "5rem", numeric: true, priority: 3, cell: (m) => num(ctx(m.context)), sortValue: (m) => m.context },
 ];

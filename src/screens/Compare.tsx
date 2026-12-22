@@ -15,6 +15,7 @@ import { allModels, modelById, useModels } from "../domain/store";
 import { ctx, longDay, pctScore, score, secs, tps, usd } from "../app/fmt";
 import { useRoute } from "../app/router";
 import { Bar } from "./Bar";
+import { Hero } from "../look/Hero";
 
 /** Each column's series tone, in order: the three chart tones that are not ink (chart-1 is ink). */
 const TONES = [2, 3, 5] as const;
@@ -61,68 +62,71 @@ export function Compare() {
   const options = [{ id: "", label: picked.length >= COMPARE_MAX ? "Swap in a model" : "Add a model" }, ...models.filter((m) => !ids.includes(m.id)).map((m) => ({ id: m.id, label: m.name }))];
 
   return (
-    <div className="cmp">
-      <Panel
-        id="compare"
-        glyph={glyphOf("section-compared")}
-        title={wordOf("section-compared")}
-        meta={leader ? `${leader.name} leads on ${Math.max(...wins)} of ${ROWS.length} measures` : undefined}
-        status={<Select<string> label="Add a model" value="" options={options} onChange={(id) => id && reportAction({ message: `${modelById(id)?.name ?? "Model"} added to compare`, undo: addToCompare([id]) })} />}
-        state={state}
-      >
-        {picked.length === 0 ? (
-          <EmptyState title="Pick a model to compare" action={{ label: "Open models", glyph: "table", run: () => go("/models") }} />
-        ) : (
-          <div className="cmp-scroll">
-            <table className="cmp-table">
-              <thead>
-                <tr>
-                  <th scope="col" className="cmp-measure"><span className="sr-only">Measure</span></th>
-                  {picked.map((m, i) => (
-                    <motion.th key={m.id} scope="col" {...listItem(i, first)}>
-                      <span className="cmp-head">
-                        <span className="swatch" data-tone={TONES[i]} aria-hidden="true" />
-                        <button type="button" className="ctl cmp-name" onClick={() => go(showRecord(m.id))}>
-                          <ModelLogo model={m} size="md" />
-                          <span>
-                            <span className="t-strong">{m.name}</span>
-                            <span className="t-meta cmp-lab">{m.lab}, {longDay(m.released)}</span>
-                          </span>
-                        </button>
-                        <IconButton glyph="close" label={`Remove ${m.name}`} size="md" onClick={() => reportAction({ message: `${m.name} removed from compare`, undo: removeFromCompare([m.id]) })} />
-                      </span>
-                    </motion.th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {table.map(({ r, vals, best, max }) => (
-                  <tr key={r.id}>
-                    <th scope="row" className="cmp-measure">{r.label}</th>
-                    {vals.map((v, i) => (
-                      <td key={picked[i].id} data-best={v !== null && v === best ? "" : undefined}>
-                        {v === null ? (
-                          <span className="rec-none">No reading</span>
-                        ) : (
-                          <span className="cmp-cell">
-                            <span className="t-num cmp-val"><Figure value={v} format={r.text} round={false} label={`${picked[i].name}, ${r.label}`} /></span>
-                            {/* Longer is better on every row: for price and latency the bar measures how far below the dearest or slowest model it is. */}
-                            <Bar value={r.high ? v : max - v + Math.min(...allModels().map((m) => r.get(m) ?? max))} max={max} tone={TONES[i]} first={first} index={i} label={`${picked[i].name}, ${r.label}: ${r.text(v)}`} />
-                          </span>
-                        )}
-                      </td>
+    <>
+      <Hero lines={["side", "by side"]} label="Compare" size="m" aside={<p className="hero-lede">Up to three models across fourteen measures.</p>} />
+      <div className="cmp">
+        <Panel
+          id="compare"
+          glyph={glyphOf("section-compared")}
+          title={wordOf("section-compared")}
+          meta={leader ? `${leader.name} leads on ${Math.max(...wins)} of ${ROWS.length} measures` : undefined}
+          status={<Select<string> label="Add a model" value="" options={options} onChange={(id) => id && reportAction({ message: `${modelById(id)?.name ?? "Model"} added to compare`, undo: addToCompare([id]) })} />}
+          state={state}
+        >
+          {picked.length === 0 ? (
+            <EmptyState title="Pick a model to compare" action={{ label: "Open models", glyph: "table", run: () => go("/models") }} />
+          ) : (
+            <div className="cmp-scroll">
+              <table className="cmp-table">
+                <thead>
+                  <tr>
+                    <th scope="col" className="cmp-measure"><span className="sr-only">Measure</span></th>
+                    {picked.map((m, i) => (
+                      <motion.th key={m.id} scope="col" {...listItem(i, first)}>
+                        <span className="cmp-head">
+                          <span className="swatch" data-tone={TONES[i]} aria-hidden="true" />
+                          <button type="button" className="ctl cmp-name" onClick={() => go(showRecord(m.id))}>
+                            <ModelLogo model={m} size="md" />
+                            <span>
+                              <span className="t-strong">{m.name}</span>
+                              <span className="t-meta cmp-lab">{m.lab}, {longDay(m.released)}</span>
+                            </span>
+                          </button>
+                          <IconButton glyph="close" label={`Remove ${m.name}`} size="md" onClick={() => reportAction({ message: `${m.name} removed from compare`, undo: removeFromCompare([m.id]) })} />
+                        </span>
+                      </motion.th>
                     ))}
                   </tr>
-                ))}
-                <tr>
-                  <th scope="row" className="cmp-measure">Tested at</th>
-                  {picked.map((m) => <td key={m.id}>{m.setting} reasoning</td>)}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
-    </div>
+                </thead>
+                <tbody>
+                  {table.map(({ r, vals, best, max }) => (
+                    <tr key={r.id}>
+                      <th scope="row" className="cmp-measure">{r.label}</th>
+                      {vals.map((v, i) => (
+                        <td key={picked[i].id} data-best={v !== null && v === best ? "" : undefined}>
+                          {v === null ? (
+                            <span className="rec-none">No reading</span>
+                          ) : (
+                            <span className="cmp-cell">
+                              <span className="t-num cmp-val"><Figure value={v} format={r.text} round={false} label={`${picked[i].name}, ${r.label}`} /></span>
+                              {/* Longer is better on every row: for price and latency the bar measures how far below the dearest or slowest model it is. */}
+                              <Bar value={r.high ? v : max - v + Math.min(...allModels().map((m) => r.get(m) ?? max))} max={max} tone={TONES[i]} first={first} index={i} label={`${picked[i].name}, ${r.label}: ${r.text(v)}`} />
+                            </span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row" className="cmp-measure">Tested at</th>
+                    {picked.map((m) => <td key={m.id}>{m.setting} reasoning</td>)}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Panel>
+      </div>
+    </>
   );
 }
