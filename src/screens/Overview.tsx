@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { FitList, HeaderSlot, KpiBand, Panel, type KpiCell, type PanelState } from "@kit/components";
 import { useScreenFixture, type FixtureId } from "@kit/fixtures";
 import { DATA_AS_OF } from "../domain/data";
-import { showRecord, showStory } from "../domain/links";
+import { showLab, showRecord, showStory } from "../domain/links";
 import { ModelLogo } from "../domain/Logo";
 import { MODEL_NOUN, STORY_NOUN, blended, labsOf, valueOf, type Model } from "../domain/model";
 import { useNews } from "../domain/newsStore";
@@ -18,6 +18,7 @@ import { LabBars, NamedMeters, type NamedMeter } from "./NamedMeters";
 import { Scatter } from "./Scatter";
 import { Hero } from "../look/Hero";
 import { Leaders } from "../look/Leaders";
+import { LabStrip } from "../look/LabStrip";
 
 export const OVERVIEW_FIXTURES: readonly FixtureId[] = ["normal", "stress", "empty", "loading", "unauthorised", "rejected"];
 
@@ -92,6 +93,7 @@ export function Overview() {
           </>
         }
       />
+      {o ? <LabStrip labs={o.labs.map((l) => l.lab)} countOf={(lab) => models.filter((m) => m.lab === lab).length} onOpen={(lab) => go(showLab(lab))} /> : null}
       {o ? <Leaders models={o.byIndex.slice(0, 5)} onOpen={open} /> : null}
       <div className="ov-grid">
         <Panel id="field" glyph={glyphOf("place-overview")} title="The field in figures" frame="section" meta={`Artificial Analysis and models.dev, ${longDay(DATA_AS_OF)}`} state={state} result={result} className="ov-full">

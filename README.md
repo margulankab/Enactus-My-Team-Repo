@@ -68,18 +68,22 @@ are used only to identify each lab and model.
 
 ## Look
 
-The look is a dark violet night: lavender type, glows that drift, spinning star marks and giant lowercase display words whose
-letters layer in solid and see-through tones. It lives in `src/look/`, on top of the struq-ui tokens:
+The look is a graphite night: warm white type with one lime accent, soft glows, star marks, the labs' own logos and giant
+lowercase display words whose letters layer in solid, see-through and accent tones. It lives in `src/look/`, on top of the
+struq-ui tokens. The palette is a handful of variables at the top of `atlas.css` (`--tone-*`, `--acc`, `--plate-*`, `--edge`,
+`--night`, `--glow-*`), so the whole look can be recoloured in one place.
 
 - `atlas.css`: the palette (one dark theme; the theme switch is gone), Poppins, the top navigation with the current place on a
-  violet plate, translucent violet cards with a lavender edge on hover, and every keyframe.
+  lime plate, translucent graphite cards with a light edge on hover, and every keyframe.
 - `Hero.tsx`: the opening of Overview, Compare, Finder and Settings. Letters rise in one after another; the aside fades up.
 - `Backdrop.tsx`: a drifting grid, drifting glows, a huge slow star, grain and a soft light that follows the pointer.
 - `Star.tsx`: the star mark. `reveal.ts`: cards rise in as they scroll into view.
 - `Intro.tsx`: on a tab's first visit, grid lines draw across the screen, the star turns in with the name, then the curtain
   lifts and the page's entrance plays. Once per tab session.
-- `Leaders.tsx`: "who leads" on Overview. Giant layered words on a violet plate that shows the chosen model's score, and five
-  star cards with the chosen one outlined in lavender. Pointer or focus chooses, a click opens. When it scrolls into view the
+- `LabStrip.tsx`: a slow ribbon of every lab's logo, name and model count under the hero; it pauses under the pointer and each
+  lab opens the Models list filtered to it.
+- `Leaders.tsx`: "who leads" on Overview. Giant layered words on a plate that shows the chosen model's lab logo and score, and
+  five logo cards with the chosen one outlined in lime. Pointer or focus chooses, a click opens. When it scrolls into view the
   letters rise, the cards slide in one by one and the bars grow.
 
 This layer deliberately leaves the struq-ui canon (gradients, blur, glows, heavy weights and looping motion are the point of it),
