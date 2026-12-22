@@ -78,13 +78,13 @@ letters layer in solid and see-through tones. It lives in `src/look/`, on top of
 - `Star.tsx`: the star mark. `reveal.ts`: cards rise in as they scroll into view.
 - `Intro.tsx`: on a tab's first visit, grid lines draw across the screen, the star turns in with the name, then the curtain
   lifts and the page's entrance plays. Once per tab session.
-- `ModelOrbit.tsx`: the top twelve models on a turning 3D ring on Overview. It drifts on its own, turns with the page's scroll,
-  follows a drag with inertia, and answers the arrow keys. The front card comes forward, the glow behind takes its lab's
-  colour, and a click opens the model.
+- `Leaders.tsx`: "who leads" on Overview. Giant layered words on a violet plate that shows the chosen model's score, and five
+  star cards with the chosen one outlined in lavender. Pointer or focus chooses, a click opens. When it scrolls into view the
+  letters rise, the cards slide in one by one and the bars grow.
 
 This layer deliberately leaves the struq-ui canon (gradients, blur, glows, heavy weights and looping motion are the point of it),
 so `npm run check` scans everything except `src/look/`. Reduced motion (the system setting or the kit's switch) skips the intro
-and stops every loop, the ring's drift, the letter rise and the scroll reveal.
+and stops every loop, the letter rise, the card slide-ins and the scroll reveal.
 
 Other colour and motion, inside the canon: each lab has its own hue (`src/domain/labColour.ts`), Compare gives each column a
 series colour, open-weights models are hollow rings on the value map, bars grow from their start edge, Finder rows slide to their
