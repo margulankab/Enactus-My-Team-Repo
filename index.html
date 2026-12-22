@@ -4,106 +4,187 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model Atlas</title>
-<meta name="claude:search" content="Model Atlas is a minimal comparison of twenty-six popular large language models from Anthropic, OpenAI, Google, xAI, Meta, DeepSeek, Alibaba, Mistral and others. Visitors scroll through one chart that rearranges itself to show intelligence against price, speed against latency and the frontier over time, then use rankings, a benchmark table, a head-to-head comparison and a cost calculator. It is quiet and monochrome, with one blue accent, in light or dark mode, like an AI leaderboard or benchmark dashboard.">
+<meta name="claude:search" content="Model Atlas compares twenty-six popular large language models from Anthropic, OpenAI, Google, xAI, Meta, DeepSeek, Alibaba, Moonshot, Mistral, Zhipu and MiniMax, shown with their logos. A living neural-network map shows labs as cells and models as connected neurons with signals firing between them. Visitors use a model finder with weighted priorities, a sortable leaderboard, charts, a radar comparison of up to three models, a benchmark table, a cost calculator and a detail panel for each model. Dark, bioluminescent styling, like an AI leaderboard or LLM benchmark dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap top-in">
-    <a class="name" href="#intro">Model Atlas</a>
-    <div class="filters" role="group" aria-label="Filter models">
-      <label class="vh" for="lab">Highlight a lab</label>
-      <select id="lab"></select>
-      <label class="tog"><input id="openOnly" type="checkbox"> Open weights only</label>
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#map" aria-label="Model Atlas, back to the map">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="5.5" fill="#6ee7ff"/><g stroke="#6ee7ff" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"><path d="M16 10.5V3M21 13l6-4M21 19l6 4M16 21.5V29M11 19l-6 4M11 13 5 9"/></g><g fill="#a78bfa"><circle cx="16" cy="3" r="2"/><circle cx="27" cy="9" r="2"/><circle cx="27" cy="23" r="2"/><circle cx="16" cy="29" r="2"/><circle cx="5" cy="23" r="2"/><circle cx="5" cy="9" r="2"/></g></svg>
+      <span>Model Atlas</span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#finder">Finder</a>
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#charts">Charts</a>
+      <a href="#compare">Compare</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#cost">Cost</a>
+    </nav>
+    <div class="search" id="search">
+      <label class="vh" for="gq">Find a model</label>
+      <input id="gq" type="search" placeholder="Find a model" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gq-list" aria-autocomplete="list">
+      <ul id="gq-list" role="listbox" hidden></ul>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="intro wrap" id="intro" aria-labelledby="h-intro">
-    <h1 id="h-intro">Every major AI model, compared.</h1>
-    <p class="sub"><span id="n-models">26</span> language models from <span id="n-labs">11</span> labs, measured on intelligence, price, speed and benchmarks.</p>
-    <dl class="stats" id="stats"></dl>
+  <section class="hero" id="map" aria-labelledby="h-hero">
+    <canvas id="brain" aria-label="Neural map of labs and their models. Select a cell to open a model." role="img"></canvas>
+    <div class="wrap hero-in">
+      <div class="hero-text">
+        <p class="pill"><span class="live" aria-hidden="true"></span>Updated December 2026</p>
+        <h1 id="h-hero">Find the right AI model for the job</h1>
+        <p class="sub">A living map of <b id="n-models">26</b> language models from <b id="n-labs">11</b> labs. Each glowing cell is a lab and each satellite is one of its models. Select any of them to open its full profile.</p>
+        <div class="cta">
+          <a class="btn" href="#finder">Find my model</a>
+          <a class="btn ghost" href="#leaderboard">See the leaderboard</a>
+        </div>
+        <div class="sizeby">
+          <span id="sizeby-l">Size models by</span>
+          <div class="seg" role="radiogroup" aria-labelledby="sizeby-l" id="sizeby">
+            <button type="button" role="radio" data-k="index" aria-checked="true">Intelligence</button>
+            <button type="button" role="radio" data-k="speed" aria-checked="false">Speed</button>
+            <button type="button" role="radio" data-k="value" aria-checked="false">Value</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <section class="story" id="map" aria-label="One chart, four questions">
-    <div class="stage">
-      <svg id="map-svg" role="img" aria-label="Chart of all models that changes as you scroll"></svg>
+  <section class="wrap picks" aria-label="Top picks">
+    <div class="pick-grid" id="picks"></div>
+  </section>
+
+  <section class="sec wrap" id="finder" aria-labelledby="h-finder">
+    <div class="sec-head">
+      <h2 id="h-finder">Model finder</h2>
+      <p>Set what matters to you and every model is scored against it. Start from a preset or move the sliders.</p>
     </div>
-    <div class="steps">
-      <article class="step" data-step="0"><div class="txt"><p class="k">The field</p><h2 id="s0-h"></h2><p id="s0-p"></p></div></article>
-      <article class="step" data-step="1"><div class="txt"><p class="k">Intelligence and price</p><h2 id="s1-h"></h2><p id="s1-p"></p></div></article>
-      <article class="step" data-step="2"><div class="txt"><p class="k">Speed and latency</p><h2 id="s2-h"></h2><p id="s2-p"></p></div></article>
-      <article class="step" data-step="3"><div class="txt"><p class="k">Progress over time</p><h2 id="s3-h"></h2><p id="s3-p"></p></div></article>
+    <div class="finder">
+      <form class="panel fcontrols" id="fform">
+        <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+        <fieldset>
+          <legend>What matters</legend>
+          <div id="weights"></div>
+        </fieldset>
+        <fieldset class="limits">
+          <legend>Limits</legend>
+          <label>Highest price <select id="fmax"></select></label>
+          <label>Smallest context <select id="fctx"></select></label>
+          <label class="check"><input id="fopen" type="checkbox"> Open weights only</label>
+        </fieldset>
+      </form>
+      <div class="panel fresults">
+        <h3 id="f-h"></h3>
+        <ol class="flist" id="flist"></ol>
+      </div>
     </div>
   </section>
 
-  <section class="sec wrap" id="rankings" aria-labelledby="h-lb">
-    <h2 id="h-lb"></h2>
-    <p id="lb-p" class="note"></p>
-    <div class="tabs" role="tablist" aria-label="Rank by" id="metric"></div>
-    <div class="lb" id="lb"></div>
+  <section class="sec wrap" id="leaderboard" aria-labelledby="h-lb">
+    <div class="sec-head">
+      <h2 id="h-lb">Leaderboard</h2>
+      <p id="lb-p"></p>
+    </div>
+    <div class="toolbar">
+      <div class="chips" id="chips" role="group" aria-label="Filter by lab"></div>
+      <div class="tools">
+        <label class="check"><input id="lopen" type="checkbox"> Open weights</label>
+        <label class="vh" for="lq">Filter the table</label>
+        <input id="lq" type="search" placeholder="Filter" autocomplete="off">
+      </div>
+    </div>
+    <div class="panel tight scroll"><table class="lbt" id="lbt"></table></div>
+    <p class="hint">Select a row to open the model. Tick up to three models to compare them.</p>
+  </section>
+
+  <section class="sec wrap" id="charts" aria-labelledby="h-ch">
+    <div class="sec-head">
+      <h2 id="h-ch"></h2>
+      <p id="ch-p"></p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Chart" id="ctabs"></div>
+    <div class="panel chart-panel">
+      <svg id="chart" role="img" aria-label="Scatter chart of models"></svg>
+    </div>
+  </section>
+
+  <section class="sec wrap" id="compare" aria-labelledby="h-cmp">
+    <div class="sec-head">
+      <h2 id="h-cmp"></h2>
+      <p>Pick up to three models. The radar scales each measure from the weakest model in the atlas (centre) to the strongest (edge).</p>
+    </div>
+    <div class="cmp-bar">
+      <div class="cmp-chips" id="cmp-chips"></div>
+      <label class="vh" for="cmp-add">Add a model to compare</label>
+      <select id="cmp-add"></select>
+    </div>
+    <div class="cmp-grid">
+      <div class="panel"><svg id="radar" role="img" aria-label="Radar chart comparing the selected models"></svg></div>
+      <div class="panel tight scroll"><table class="cmpt" id="cmpt"></table></div>
+    </div>
   </section>
 
   <section class="sec wrap" id="benchmarks" aria-labelledby="h-bench">
-    <h2 id="h-bench"></h2>
-    <p class="note">Darker cells score higher within each column. Select a heading to sort.</p>
-    <div class="scroll"><table class="heat" id="heat"></table></div>
+    <div class="sec-head">
+      <h2 id="h-bench"></h2>
+      <p>Brighter cells score higher within each column. Select a heading to sort.</p>
+    </div>
+    <div class="panel tight scroll"><table class="heat" id="heat"></table></div>
     <dl class="key" id="bench-key"></dl>
   </section>
 
-  <section class="sec wrap" id="compare" aria-labelledby="h-vs">
-    <h2 id="h-vs"></h2>
-    <div class="picks">
-      <label><span class="sw a"></span><span class="vh">First model</span><select id="pa"></select></label>
-      <button type="button" class="link" id="swap">Swap</button>
-      <label><span class="sw b"></span><span class="vh">Second model</span><select id="pb"></select></label>
-    </div>
-    <div class="vs" id="vs"></div>
-    <p class="note">Bars are scaled to the best model for each measure. For price and latency, shorter is better.</p>
-  </section>
-
   <section class="sec wrap" id="cost" aria-labelledby="h-cost">
-    <h2 id="h-cost"></h2>
+    <div class="sec-head">
+      <h2 id="h-cost"></h2>
+      <p>Estimate a monthly bill from your token volume and the mix of input and output.</p>
+    </div>
     <div class="calc">
       <label>Tokens a month, in millions <input id="tokens" type="number" min="1" max="100000" step="1" value="100" inputmode="numeric"></label>
-      <label>Input share: <output id="share-out">75%</output> <input id="share" type="range" min="0" max="100" step="5" value="75"></label>
+      <label>Input share <output id="share-out">75%</output><input id="share" type="range" min="0" max="100" step="5" value="75"></label>
+      <ul class="keys" aria-label="Legend"><li><i class="k in"></i>Input</li><li><i class="k out"></i>Output</li></ul>
     </div>
-    <ul class="keys" aria-label="Legend"><li><span class="sw in"></span>Input</li><li><span class="sw out"></span>Output</li></ul>
-    <div class="cost" id="costbars"></div>
+    <div class="panel tight"><div class="cost" id="costbars"></div></div>
   </section>
 
-  <section class="sec wrap" id="all" aria-labelledby="h-all">
-    <h2 id="h-all">All models</h2>
-    <label class="vh" for="q">Search models</label>
-    <input id="q" type="search" placeholder="Search models or labs" autocomplete="off">
-    <div class="scroll"><table class="reg" id="reg"></table></div>
-    <details class="data" id="data">
-      <summary>Use your own data</summary>
-      <p class="note">Paste a JSON array in the same shape. It is saved in this browser only. Fields: <code>name, lab, released (YYYY-MM), open, index, pin, pout, speed, ttft, context, bench {gpqa, hle, swe, aime, lcb, mmlu}</code>.</p>
+  <section class="sec wrap" id="data" aria-labelledby="h-data">
+    <details class="data">
+      <summary id="h-data">Use your own data</summary>
+      <p>Paste a JSON array in the same shape. It is saved in this browser only. Fields: <code>name, lab, released (YYYY-MM), open, index, pin, pout, speed, ttft, context, bench {gpqa, hle, swe, aime, lcb, mmlu}</code>.</p>
       <label for="json" class="vh">Model data as JSON</label>
       <textarea id="json" spellcheck="false" rows="12"></textarea>
       <div class="row">
-        <button type="button" id="apply">Apply data</button>
-        <button type="button" class="link" id="copy">Copy JSON</button>
-        <button type="button" class="link" id="reset">Restore sample data</button>
+        <button type="button" class="btn" id="apply">Apply data</button>
+        <button type="button" class="btn ghost" id="copy">Copy JSON</button>
+        <button type="button" class="btn ghost" id="reset">Restore sample data</button>
         <span id="msg" role="status"></span>
       </div>
     </details>
   </section>
 </main>
 
-<footer class="foot wrap">
-  <p>Figures are indicative, compiled from public leaderboards in December 2026, and vary by provider and settings. For live measurements see <a href="https://artificialanalysis.ai/">Artificial Analysis</a> and <a href="https://lmarena.ai/">LMArena</a>.</p>
+<footer class="foot">
+  <div class="wrap">
+    <p>Figures are indicative, compiled from public leaderboards in December 2026, and vary by provider and settings. For live measurements see <a href="https://artificialanalysis.ai/">Artificial Analysis</a> and <a href="https://lmarena.ai/">LMArena</a>. Logos are trademarks of their owners, shown to identify each lab, via <a href="https://github.com/lobehub/lobe-icons">LobeHub Icons</a>.</p>
+  </div>
 </footer>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-name" hidden>
+  <div class="d-in" id="d-in"></div>
+</aside>
 
 <div id="tip" class="tip" role="tooltip" hidden></div>
 
 <script src="data.js"></script>
+<script src="logos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

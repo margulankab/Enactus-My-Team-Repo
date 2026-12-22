@@ -1,27 +1,32 @@
 # Model Atlas
 
-A minimal, one-page comparison of 26 popular large language models. It uses one typeface
-(Geist), monochrome charts with a single blue accent, hairline rules and plenty of space,
-and follows the visitor's light or dark setting.
+An interactive comparison of 26 popular large language models from 11 labs, shown with each
+company's real logo. It has a dark, bioluminescent "neural" look.
 
 Open `index.html` in a browser. There's no build step and nothing to install.
 
-## What's on the page
+## Features
 
-- **Intro**: the headline figures.
-- **The map**: one sticky chart that rearranges itself as you scroll through four questions:
-  1. the whole field
-  2. intelligence against price
-  3. speed against latency
-  4. progress over time, comparing proprietary and open-weights models
-- **Rankings**: by intelligence, speed, price, latency or context.
-- **Benchmarks**: a sortable table for GPQA, HLE, SWE-bench, AIME, LiveCodeBench and MMLU-Pro.
-- **Compare**: any two models on 11 measures.
-- **Cost**: a monthly bill calculator.
-- **All models**: a searchable, sortable table, and a panel to paste your own data.
-
-The header lets you highlight one lab or show only open-weights models. Headlines are worked
-out from the data, so they stay correct when the numbers change.
+- **Neural map** (hero): every lab is a living cell with its logo, and its models orbit it as
+  satellite neurons. Signals fire along the connections and set off cascades, and neurons near
+  the cursor fire too. Hover for stats; select a model to open its profile, or a lab to filter
+  the whole page to it. You can size the models by intelligence, speed or value.
+- **Global search** in the header: type a model's name and press Enter to open its profile.
+- **Top picks**: smartest, best value, best at coding, fastest, cheapest, longest context and
+  best open-weights model.
+- **Model finder**: weight intelligence, coding, maths, speed, price and context (or start from
+  a preset such as Coding agent or Chatbot at scale), set limits on price, context and open
+  weights, and get a ranked list with match scores and reasons.
+- **Leaderboard**: a sortable table with logos, filterable by lab, open weights or text, with
+  checkboxes to add models to the comparison.
+- **Charts** with logo markers that animate between four views: intelligence and price, coding
+  and price, speed and latency, and progress over time.
+- **Compare**: a radar chart and a side-by-side table for up to three models, with the best
+  value in each row highlighted.
+- **Benchmarks**: a sortable heatmap.
+- **Cost calculator**: a monthly bill for your token volume and input/output mix.
+- **Model profile** drawer: ranks, benchmarks, price breakdown and typical cost.
+- **Use your own data**: paste JSON, saved in your browser only.
 
 ## Data
 
@@ -36,6 +41,9 @@ cards before relying on them. To use your own numbers, either:
 ## Files
 
 - `index.html`: page structure
-- `style.css`: design tokens (light and dark) and layout
-- `app.js`: charts, written as plain SVG and HTML with no libraries
+- `style.css`: styles
+- `app.js`: the neural map (canvas), charts (SVG) and all interactions, with no libraries
 - `data.js`: model data
+- `logos.js`: company and model logos from [LobeHub Icons](https://github.com/lobehub/lobe-icons)
+  (MIT licence), embedded as data URIs. The logos are trademarks of their owners and are used
+  only to identify each lab and model.
